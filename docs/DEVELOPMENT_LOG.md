@@ -52,3 +52,18 @@ Chronological, newest last. Each entry: date, session summary, verification, nex
 - Checks: `npm run typecheck` ✓, `npm run lint` ✓ (0 errors, 7 accepted warnings, KI-15), `npm test` ✓, `npm run build` ✓ (main chunk 118 kB gzip).
 - Skills: `frontend-design` for product UI; `design-taste-frontend` rules for the landing page, applied by hand (its gate scripts not run: deadline).
 - Not done: Playwright e2e, Urdu web font, real-device photo check (KI-12 – KI-14).
+
+## 2026-12-06 — Admin panel (branch `feature/admin-panel`)
+
+**Done**
+- Backend `admin` module: overview analytics, paginated users/trips/shipments/audit lists, user suspend/reactivate, trip and shipment cancel, delivery-code reset, delivery photo; `admin_actions` audit table (additive migration); seed can create the admin account from `ADMIN_PHONE`/`ADMIN_PASSWORD`.
+- Frontend `/admin` panel (overview dashboard, users, trips, shipments, detail pages with actions, audit log), styled from the landing-page palette with a layout modelled on the Governex control panel. Admins are routed to `/admin` after login; shippers/carriers cannot open it.
+- Docs: API_CONTRACT §5, API_DOCUMENTATION §14, DATABASE_DESIGN (`admin_actions`), ENVIRONMENT_VARIABLES, IMPLEMENTATION_CHECKLIST (OPT-1), KNOWN_ISSUES KI-17/18, BACKEND_LOG.
+
+**Verification**
+- Backend: typecheck, lint, build, unit 22/22, e2e 28/28 (8 new admin tests), `prisma migrate diff` shows no drift.
+- Frontend: typecheck, lint (no new warnings), Vitest 16/16, build.
+- Browser, against a local database with generated activity: login as admin → overview (all cards and charts), locked-code alert → shipment → reset code, user suspend, audit log, trips list, mobile layout.
+
+**Next**
+- Merge `feature/admin-panel`, let Render deploy (applies the migration), then create the production admin account with the seed.

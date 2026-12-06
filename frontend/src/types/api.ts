@@ -1,6 +1,8 @@
 // Mirrors docs/API_CONTRACT.md exactly. Change the contract first, then this file.
 
-export type Role = 'SHIPPER' | 'CARRIER'
+export type Role = 'SHIPPER' | 'CARRIER' | 'ADMIN'
+/** Roles that use the marketplace app at /app (admins use /admin). */
+export type AppRole = Exclude<Role, 'ADMIN'>
 export type TruckType = 'SHEHZORE' | 'MAZDA' | 'SIX_WHEELER' | 'TEN_WHEELER' | 'TRAILER_22_WHEELER'
 export type TripStatus = 'OPEN' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
 export type ShipmentStatus =

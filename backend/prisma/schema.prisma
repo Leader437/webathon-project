@@ -87,6 +87,7 @@ model User {
   shipmentEvents ShipmentEvent[]
   checkIns       TripCheckIn[]
   deliveryProofs DeliveryProof[]
+  adminActions   AdminAction[]
 
   @@map("users")
 }
@@ -248,4 +249,21 @@ model DeliveryProof {
   uploadedBy User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
 
   @@map("delivery_proofs")
+}
+
+/// Append-only record of every action taken from the admin panel.
+model AdminAction {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  adminId    String?  @map("admin_id") @db.Uuid
+  action     String   @db.VarChar(40)
+  targetType String   @map("target_type") @db.VarChar(20)
+  targetId   String   @map("target_id") @db.Uuid
+  reason     String?  @db.VarChar(300)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  admin User? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@map("admin_actions")
 }

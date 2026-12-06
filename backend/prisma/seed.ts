@@ -1,6 +1,7 @@
 /**
- * Seed: cities (idempotent upsert) and, only when SEED_DEMO_DATA=true,
- * demo users and trips. Safe to run repeatedly; never deletes data.
+ * Seed: cities (idempotent upsert); only when SEED_DEMO_DATA=true, demo users
+ * and trips; only when ADMIN_PHONE and ADMIN_PASSWORD are set, one admin
+ * account. Safe to run repeatedly; never deletes data.
  * Run deliberately with `npx prisma db seed` — it is NOT part of the deploy.
  */
 import { PrismaClient, Province, TruckType } from '@prisma/client';
@@ -161,9 +162,50 @@ async function seedDemo() {
   console.log('Seeded demo users and 2 demo trips');
 }
 
+/**
+ * Creates the admin-panel account from ADMIN_PHONE / ADMIN_PASSWORD (and
+ * optional ADMIN_NAME). Registration can never create an ADMIN, so this is
+ * the only way in. Never overwrites an existing account: if the phone is
+ * already registered as a shipper/carrier it stops with an error.
+ */
+async function seedAdmin() {
+  const rawPhone = process.env.ADMIN_PHONE;
+  const password = process.env.ADMIN_PASSWORD;
+  if (!rawPhone || !password) return;
+  const phone = rawPhone.replace(/[\s-]/g, '').replace(/^0/, '+92');
+  if (!/^\+923\d{9}$/.test(phone))
+    throw new Error('ADMIN_PHONE must look like 03XXXXXXXXX or +923XXXXXXXXX');
+  if (!/^(?=.*[A-Za-z])(?=.*\d).{12,72}$/.test(password))
+    throw new Error(
+      'ADMIN_PASSWORD must be 12–72 characters with at least one letter and one digit',
+    );
+  const existing = await prisma.user.findUnique({
+    where: { phone },
+    select: { role: true },
+  });
+  if (existing) {
+    if (existing.role !== 'ADMIN')
+      throw new Error(
+        `${phone} is already registered as a ${existing.role}; choose another ADMIN_PHONE`,
+      );
+    console.log('Admin account already present — unchanged');
+    return;
+  }
+  await prisma.user.create({
+    data: {
+      role: 'ADMIN',
+      fullName: process.env.ADMIN_NAME?.trim() || 'WapsiLoad Admin',
+      phone,
+      passwordHash: await bcrypt.hash(password, 12),
+    },
+  });
+  console.log(`Created admin account ${phone}`);
+}
+
 async function main() {
   await seedCities();
   if (process.env.SEED_DEMO_DATA === 'true') await seedDemo();
+  await seedAdmin();
 }
 
 main()

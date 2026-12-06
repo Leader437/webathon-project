@@ -18,6 +18,14 @@
   --color-dust: #dad7cf;
   --color-muted: #5c6478;
 
+  /* Night bands + highlights from the landing page (landing.css .mk), used by the admin panel. */
+  --color-night: #0a1124;
+  --color-night-2: #0f1830;
+  --color-night-3: #16213f;
+  --color-amber-soft: #ffc966;
+  --color-sky: #6b8cff;
+  --color-teal: #2bc0cf;
+
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
   --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
 
