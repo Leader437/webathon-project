@@ -28,11 +28,11 @@ import { AdminHeader, Card, CountUp, Delta, Segmented, StatCard } from './ui'
 import type { OverviewRange } from './types'
 
 const STATUS_COLOR: Record<ShipmentStatus, string> = {
-  REQUESTED: '#f5a623',
-  ACCEPTED: '#6b8cff',
-  PICKED_UP: '#2bc0cf',
-  IN_TRANSIT: '#0b7f8e',
-  DELIVERED: '#1f3fbf',
+  REQUESTED: '#e5c690',
+  ACCEPTED: '#a8c3b5',
+  PICKED_UP: '#6fa08c',
+  IN_TRANSIT: '#2e6b5b',
+  DELIVERED: '#183630',
   REJECTED: '#e8877e',
   CANCELLED: '#d2382a',
   EXPIRED: '#c9c5bb',
@@ -231,7 +231,7 @@ export function OverviewPage() {
                 formatValue={metric === 'gmv' ? moneyCompact : (n) => numCompact(Math.round(n))}
                 formatLabel={shortDay}
                 color={
-                  metric === 'gmv' ? '#1f3fbf' : metric === 'shipments' ? '#f5a623' : '#0b7f8e'
+                  metric === 'gmv' ? '#183630' : metric === 'shipments' ? '#e5c690' : '#2e6b5b'
                 }
               />
             </Card>
@@ -351,7 +351,7 @@ export function OverviewPage() {
             </Card>
             <Card title="Top carriers" subtitle="By payout on delivered shipments">
               <BarList
-                color="#f5a623"
+                color="#e5c690"
                 empty="No deliveries yet."
                 rows={d.topCarriers.map((c) => ({
                   key: c.id,
@@ -368,7 +368,7 @@ export function OverviewPage() {
             </Card>
             <Card title="Fleet on the platform" subtitle="Trips posted by truck type">
               <BarList
-                color="#2bc0cf"
+                color="#6fa08c"
                 empty="No trips yet."
                 rows={d.truckMix.map((t) => ({
                   key: t.truckType,

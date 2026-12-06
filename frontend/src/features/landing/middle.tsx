@@ -78,7 +78,7 @@ export function ProductTourSection() {
       className="mk-paper relative scroll-mt-28 px-5 pb-24 sm:px-8 md:pb-36"
       data-nav-tone="paper"
     >
-      <div className="mx-auto max-w-7xl border-t border-[#0E1730]/10 pt-24 md:pt-32">
+      <div className="mx-auto max-w-7xl border-t border-[#10261F]/10 pt-24 md:pt-32">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <Reveal>
@@ -91,7 +91,7 @@ export function ProductTourSection() {
             </h2>
           </div>
           <Reveal className="lg:col-span-5" delay={0.1}>
-            <p className="mk-lede text-[#545D72]">
+            <p className="mk-lede text-[#5A6660]">
               These are live screens from the app. Scroll through the five steps every load goes
               through.
             </p>
@@ -116,24 +116,24 @@ export function ProductTourSection() {
                     <div className="flex items-center gap-3">
                       <span
                         className={`flex size-10 items-center justify-center rounded-2xl transition-colors duration-500 ${
-                          on ? 'bg-[#0E1730] text-[#F5A623]' : 'bg-[#0E1730]/[0.06] text-[#1F3FBF]'
+                          on ? 'bg-[#10261F] text-[#E5C690]' : 'bg-[#10261F]/[0.06] text-[#183630]'
                         }`}
                       >
                         <Icon className="size-5" />
                       </span>
-                      <span className="mk-eyebrow text-[#1F3FBF]">
+                      <span className="mk-eyebrow text-[#183630]">
                         Step {i + 1} · {m.tag}
                       </span>
                     </div>
-                    <h3 className="mk-h3 mt-5 text-[#0E1730]">{m.title}</h3>
-                    <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#545D72]">
+                    <h3 className="mk-h3 mt-5 text-[#10261F]">{m.title}</h3>
+                    <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#5A6660]">
                       {m.body}
                     </p>
                     <ul className="mt-5 flex flex-wrap gap-2">
                       {m.points.map((p) => (
                         <li
                           key={p}
-                          className="rounded-full border border-[#0E1730]/10 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E1730]"
+                          className="rounded-full border border-[#10261F]/10 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#10261F]"
                         >
                           {p}
                         </li>
@@ -152,7 +152,7 @@ export function ProductTourSection() {
             <div className="sticky top-28">
               <div className="relative">
                 <div
-                  className="absolute -inset-8 -z-10 rounded-[48px] bg-[radial-gradient(ellipse_at_center,rgba(245,166,35,0.25),transparent_70%)]"
+                  className="absolute -inset-8 -z-10 rounded-[48px] bg-[radial-gradient(ellipse_at_center,rgba(229,198,144,0.25),transparent_70%)]"
                   aria-hidden="true"
                 />
                 <div className="mk-shot-light relative min-h-[430px]">
@@ -172,10 +172,10 @@ export function ProductTourSection() {
                   {modules.map((m, i) => (
                     <span
                       key={m.tag}
-                      className={`h-1 rounded-full transition-all duration-500 ${active === i ? 'w-10 bg-[#0E1730]' : 'w-4 bg-[#0E1730]/15'}`}
+                      className={`h-1 rounded-full transition-all duration-500 ${active === i ? 'w-10 bg-[#10261F]' : 'w-4 bg-[#10261F]/15'}`}
                     />
                   ))}
-                  <span className="mk-eyebrow ml-3 text-[#545D72]">{modules[active].tag}</span>
+                  <span className="mk-eyebrow ml-3 text-[#5A6660]">{modules[active].tag}</span>
                 </div>
               </div>
             </div>
@@ -211,7 +211,7 @@ export function BothEndsSection() {
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-16">
         <Reveal className="relative lg:col-span-6">
           <div
-            className="absolute -inset-6 rounded-[40px] bg-[radial-gradient(ellipse_at_center,rgba(31,63,191,0.45),transparent_70%)]"
+            className="absolute -inset-6 rounded-[40px] bg-[radial-gradient(ellipse_at_center,rgba(229,198,144,0.45),transparent_70%)]"
             aria-hidden="true"
           />
           <div className="mk-shot relative">
@@ -222,13 +222,13 @@ export function BothEndsSection() {
           <Reveal>
             <Eyebrow index="03" label="Built for both ends of the truck" tone="dark" />
           </Reveal>
-          <h2 className="mk-h2 mt-6 text-[#F4F6FB]">
-            <TextRevealScroll accentClassName="text-[#F5A623]">
+          <h2 className="mk-h2 mt-6 text-[#F5F0E6]">
+            <TextRevealScroll accentClassName="text-[#E5C690]">
               Shippers ask. <Accent>Carriers decide.</Accent>
             </TextRevealScroll>
           </h2>
           <Reveal delay={0.1}>
-            <p className="mk-lede mt-6 max-w-lg text-[#DCE4F5]/65">
+            <p className="mk-lede mt-6 max-w-lg text-[#E3DAC9]/65">
               A carrier knows what fits on their truck and their route. WapsiLoad gives them the
               request, the earnings and the load bar, and lets them choose.
             </p>
@@ -237,10 +237,10 @@ export function BothEndsSection() {
             {principles.map((p, i) => (
               <Reveal key={p.title} delay={0.1 + i * 0.08} y={16}>
                 <div className="flex gap-5 py-5">
-                  <span className="figures text-sm text-[#F5A623]">0{i + 1}</span>
+                  <span className="figures text-sm text-[#E5C690]">0{i + 1}</span>
                   <div>
-                    <p className="text-[16px] font-bold text-[#F4F6FB]">{p.title}</p>
-                    <p className="mt-1 text-[14px] text-[#DCE4F5]/60">{p.body}</p>
+                    <p className="text-[16px] font-bold text-[#F5F0E6]">{p.title}</p>
+                    <p className="mt-1 text-[14px] text-[#E3DAC9]/60">{p.body}</p>
                   </div>
                 </div>
               </Reveal>
@@ -278,7 +278,7 @@ function CorridorMap() {
           <path
             d={path(r)}
             fill="none"
-            stroke="rgba(220,228,245,0.18)"
+            stroke="rgba(227,218,201,0.18)"
             strokeWidth="6"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -286,7 +286,7 @@ function CorridorMap() {
           <path
             d={path(r)}
             fill="none"
-            stroke="#F5A623"
+            stroke="#E5C690"
             strokeWidth="2"
             strokeLinecap="round"
             className="mk-flow-dash"
@@ -295,8 +295,8 @@ function CorridorMap() {
       ))}
       {Object.entries(pts).map(([name, [x, y]]) => (
         <g key={name}>
-          <circle cx={x} cy={y} r="5" fill="#0A1124" stroke="#2BC0CF" strokeWidth="2.5" />
-          <text x={x + 9} y={y + 4} fill="rgba(238,241,248,0.85)" fontSize="11" fontWeight="600">
+          <circle cx={x} cy={y} r="5" fill="#183630" stroke="#6FA08C" strokeWidth="2.5" />
+          <text x={x + 9} y={y + 4} fill="rgba(239,232,218,0.85)" fontSize="11" fontWeight="600">
             {name}
           </text>
         </g>
@@ -397,14 +397,14 @@ export function FeaturesBento() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
             transition={{ duration: 0.9, delay: 0.08, ease: EASE }}
-            className="relative overflow-hidden rounded-[28px] bg-[#1F3FBF] p-7 text-white sm:p-8 md:col-span-2 lg:col-span-6"
+            className="relative overflow-hidden rounded-[28px] bg-[#183630] p-7 text-white sm:p-8 md:col-span-2 lg:col-span-6"
           >
             <div
-              className="absolute -top-20 -right-16 size-64 rounded-full bg-[radial-gradient(circle,rgba(245,166,35,0.35),transparent_70%)]"
+              className="absolute -top-20 -right-16 size-64 rounded-full bg-[radial-gradient(circle,rgba(229,198,144,0.35),transparent_70%)]"
               aria-hidden="true"
             />
             <div className="relative">
-              <span className="mk-eyebrow text-[#FFC966]">Security</span>
+              <span className="mk-eyebrow text-[#ECD6AA]">Security</span>
               <h3 className="mk-h3 mt-3">Your account, your loads, nobody else’s.</h3>
               <div className="mt-6 grid gap-2 text-[13px] sm:grid-cols-3">
                 {[
@@ -416,7 +416,7 @@ export function FeaturesBento() {
                     key={t}
                     className="flex items-start gap-2 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2.5"
                   >
-                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#FFC966]" />
+                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#ECD6AA]" />
                     {t}
                   </div>
                 ))}
@@ -438,10 +438,10 @@ export function FeaturesBento() {
                 <LiveCard className="h-full">
                   <Visual />
                   <div className="mk-tile-body mt-auto">
-                    <h3 className="text-[18px] font-bold tracking-tight text-[#0E1730]">
+                    <h3 className="text-[18px] font-bold tracking-tight text-[#10261F]">
                       {t.title}
                     </h3>
-                    <p className="mt-2 text-[14px] leading-relaxed text-[#545D72]">{t.body}</p>
+                    <p className="mt-2 text-[14px] leading-relaxed text-[#5A6660]">{t.body}</p>
                   </div>
                 </LiveCard>
               </motion.div>

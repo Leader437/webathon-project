@@ -5,11 +5,11 @@
 @layer components {
   .adm-card {
     background: var(--color-sheet);
-    border: 1px solid rgb(14 23 48 / 0.07);
+    border: 1px solid rgb(16 38 31 / 0.07);
     border-radius: 18px;
     box-shadow:
-      0 1px 2px rgb(14 23 48 / 0.04),
-      0 12px 32px -18px rgb(14 23 48 / 0.22);
+      0 1px 2px rgb(16 38 31 / 0.04),
+      0 12px 32px -18px rgb(16 38 31 / 0.22);
   }
 
   .adm-card-interactive {
@@ -21,22 +21,22 @@
   }
   .adm-card-interactive:hover {
     transform: translateY(-2px);
-    border-color: rgb(31 63 191 / 0.22);
+    border-color: rgb(229 198 144 / 0.22);
     box-shadow:
-      0 2px 4px rgb(14 23 48 / 0.05),
-      0 20px 40px -20px rgb(14 23 48 / 0.32);
+      0 2px 4px rgb(16 38 31 / 0.05),
+      0 20px 40px -20px rgb(16 38 31 / 0.32);
   }
 
   .adm-hero {
     position: relative;
     overflow: hidden;
     border-radius: 18px;
-    color: #eef1f8;
+    color: #efe8da;
     background:
-      radial-gradient(110% 130% at 100% 0%, rgb(31 63 191 / 0.62) 0%, transparent 58%),
-      radial-gradient(60% 80% at 0% 100%, rgb(245 166 35 / 0.16) 0%, transparent 60%),
-      linear-gradient(160deg, #0f1830 0%, #0a1124 100%);
-    box-shadow: 0 20px 44px -22px rgb(10 17 36 / 0.7);
+      radial-gradient(110% 130% at 100% 0%, rgb(229 198 144 / 0.62) 0%, transparent 58%),
+      radial-gradient(60% 80% at 0% 100%, rgb(229 198 144 / 0.16) 0%, transparent 60%),
+      linear-gradient(160deg, #1c3d36 0%, #183630 100%);
+    box-shadow: 0 20px 44px -22px rgb(24 54 48 / 0.7);
   }
 
   .adm-num {
@@ -73,19 +73,19 @@
     scrollbar-color: transparent transparent;
   }
   .adm-scroll:hover {
-    scrollbar-color: rgb(14 23 48 / 0.18) transparent;
+    scrollbar-color: rgb(16 38 31 / 0.18) transparent;
   }
 
   .adm-night-scroll {
     scrollbar-width: thin;
-    scrollbar-color: rgb(170 190 240 / 0.18) transparent;
+    scrollbar-color: rgb(227 218 201 / 0.18) transparent;
   }
 
   .adm-row {
     transition: background-color 0.12s ease;
   }
   .adm-row:hover {
-    background: rgb(31 63 191 / 0.035);
+    background: rgb(229 198 144 / 0.035);
   }
 
   @keyframes adm-rise {

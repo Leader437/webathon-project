@@ -22,7 +22,7 @@ const dateTime = new Intl.DateTimeFormat('en-GB', {
 
 function StatusPill({ status }: { status: CarrierPayment['status'] }) {
   const map = {
-    PENDING: { cls: 'bg-marigold-50 text-[#8a5a06]', icon: Clock3, label: 'Under review' },
+    PENDING: { cls: 'bg-marigold-50 text-[#7a5a1e]', icon: Clock3, label: 'Under review' },
     VERIFIED: { cls: 'bg-lacquer-50 text-lacquer', icon: CheckCircle2, label: 'Verified' },
     REJECTED: { cls: 'bg-chili-50 text-chili', icon: XCircle, label: 'Not accepted' },
   }[status]

@@ -4,24 +4,24 @@
 
 @layer components {
   .mk {
-    --mk-night: #0a1124;
-    --mk-night-2: #0f1830;
-    --mk-night-3: #16213f;
-    --mk-night-line: rgba(170, 190, 240, 0.12);
-    --mk-night-ink: #eef1f8;
-    --mk-night-ink-2: rgba(220, 228, 245, 0.66);
+    --mk-night: #183630;
+    --mk-night-2: #1c3d36;
+    --mk-night-3: #234a41;
+    --mk-night-line: rgba(227, 218, 201, 0.12);
+    --mk-night-ink: #efe8da;
+    --mk-night-ink-2: rgba(227, 218, 201, 0.66);
 
-    --mk-paper: #f6f4ef;
+    --mk-paper: #ece4d5;
     --mk-paper-2: #edeae2;
-    --mk-paper-line: rgba(14, 23, 48, 0.09);
-    --mk-ink: #0e1730;
-    --mk-ink-2: #545d72;
+    --mk-paper-line: rgba(16, 38, 31, 0.09);
+    --mk-ink: #10261f;
+    --mk-ink-2: #5a6660;
 
-    --mk-amber: #f5a623;
-    --mk-amber-soft: #ffc966;
-    --mk-royal: #1f3fbf;
-    --mk-blue: #6b8cff;
-    --mk-teal: #2bc0cf;
+    --mk-amber: #e5c690;
+    --mk-amber-soft: #ecd6aa;
+    --mk-royal: #183630;
+    --mk-blue: #a8c3b5;
+    --mk-teal: #6fa08c;
 
     --mk-radius: 28px;
     --mk-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -103,17 +103,17 @@
   .mk-btn-amber {
     background: var(--mk-amber);
     color: var(--mk-night);
-    box-shadow: 0 10px 30px -10px rgba(245, 166, 35, 0.6);
+    box-shadow: 0 10px 30px -10px rgba(229, 198, 144, 0.6);
   }
 
   .mk-btn-amber:hover {
     background: var(--mk-amber-soft);
-    box-shadow: 0 18px 40px -12px rgba(245, 166, 35, 0.75);
+    box-shadow: 0 18px 40px -12px rgba(229, 198, 144, 0.75);
   }
 
   .mk-btn-ghost-dark {
     color: var(--mk-night-ink);
-    border: 1px solid rgba(220, 228, 245, 0.22);
+    border: 1px solid rgba(227, 218, 201, 0.22);
     background: rgba(255, 255, 255, 0.04);
   }
 
@@ -137,7 +137,7 @@
   }
 
   .mk-btn-outline:hover {
-    border-color: rgba(14, 23, 48, 0.22);
+    border-color: rgba(16, 38, 31, 0.22);
   }
 
   .mk-btn svg {
@@ -153,11 +153,11 @@
     border-radius: 22px;
     overflow: hidden;
     background: var(--color-limewash);
-    border: 1px solid rgba(220, 228, 245, 0.18);
+    border: 1px solid rgba(227, 218, 201, 0.18);
     box-shadow:
-      0 0 0 8px rgba(220, 228, 245, 0.05),
+      0 0 0 8px rgba(227, 218, 201, 0.05),
       0 40px 90px -30px rgba(0, 0, 0, 0.75),
-      0 0 140px -30px rgba(245, 166, 35, 0.3);
+      0 0 140px -30px rgba(229, 198, 144, 0.3);
   }
 
   .mk-shot-light {
@@ -166,8 +166,8 @@
     background: var(--color-limewash);
     border: 1px solid var(--mk-paper-line);
     box-shadow:
-      0 0 0 8px rgba(14, 23, 48, 0.03),
-      0 40px 80px -40px rgba(14, 23, 48, 0.35);
+      0 0 0 8px rgba(16, 38, 31, 0.03),
+      0 40px 80px -40px rgba(16, 38, 31, 0.35);
   }
 
   /* Floating chips */
@@ -177,8 +177,8 @@
     gap: 0.6rem;
     padding: 0.6rem 0.9rem;
     border-radius: 16px;
-    background: rgba(15, 24, 48, 0.86);
-    border: 1px solid rgba(170, 190, 240, 0.2);
+    background: rgba(28, 61, 54, 0.86);
+    border: 1px solid rgba(227, 218, 201, 0.2);
     color: var(--mk-night-ink);
     box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.6);
   }
@@ -192,7 +192,7 @@
     background: rgba(255, 255, 255, 0.97);
     border: 1px solid var(--mk-paper-line);
     color: var(--mk-ink);
-    box-shadow: 0 24px 50px -24px rgba(14, 23, 48, 0.35);
+    box-shadow: 0 24px 50px -24px rgba(16, 38, 31, 0.35);
   }
 
   .mk-float {
@@ -249,8 +249,8 @@
 
   .mk-card:hover {
     transform: translateY(-4px);
-    border-color: rgba(31, 63, 191, 0.28);
-    box-shadow: 0 30px 60px -36px rgba(14, 23, 48, 0.35);
+    border-color: rgba(229, 198, 144, 0.28);
+    box-shadow: 0 30px 60px -36px rgba(16, 38, 31, 0.35);
   }
 
   .mk-tile {
@@ -268,8 +268,8 @@
   }
 
   .mk-tile:hover {
-    border-color: rgba(31, 63, 191, 0.3);
-    box-shadow: 0 30px 60px -40px rgba(14, 23, 48, 0.45);
+    border-color: rgba(229, 198, 144, 0.3);
+    box-shadow: 0 30px 60px -40px rgba(16, 38, 31, 0.45);
     transform: translateY(-2px);
   }
 
@@ -280,7 +280,7 @@
   .mk-stage {
     border-radius: calc(var(--mk-radius) - 8px);
     background-color: var(--mk-paper);
-    background-image: radial-gradient(rgba(14, 23, 48, 0.09) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(16, 38, 31, 0.09) 1px, transparent 1px);
     background-size: 14px 14px;
     background-position: 7px 7px;
   }
@@ -339,8 +339,8 @@
 
   .mk-road-grid {
     background-image:
-      linear-gradient(rgba(107, 140, 255, 0.22) 2px, transparent 2px),
-      linear-gradient(90deg, rgba(107, 140, 255, 0.14) 2px, transparent 2px);
+      linear-gradient(rgba(168, 195, 181, 0.22) 2px, transparent 2px),
+      linear-gradient(90deg, rgba(168, 195, 181, 0.14) 2px, transparent 2px);
     background-size: 120px 120px;
   }
 
@@ -356,20 +356,20 @@
       50% 0;
     background-repeat: no-repeat;
     opacity: 0.9;
-    filter: drop-shadow(0 0 10px rgba(245, 166, 35, 0.8));
+    filter: drop-shadow(0 0 10px rgba(229, 198, 144, 0.8));
   }
 
   .mk-road-edges {
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(90deg, transparent 31%, rgba(238, 241, 248, 0.5) 31.2%, transparent 31.5%),
-      linear-gradient(90deg, transparent 68.5%, rgba(238, 241, 248, 0.5) 68.8%, transparent 69%),
+      linear-gradient(90deg, transparent 31%, rgba(239, 232, 218, 0.5) 31.2%, transparent 31.5%),
+      linear-gradient(90deg, transparent 68.5%, rgba(239, 232, 218, 0.5) 68.8%, transparent 69%),
       linear-gradient(
         90deg,
         transparent 31%,
-        rgba(10, 17, 36, 0.55) 31%,
-        rgba(10, 17, 36, 0.55) 69%,
+        rgba(24, 54, 48, 0.55) 31%,
+        rgba(24, 54, 48, 0.55) 69%,
         transparent 69%
       );
   }
@@ -420,7 +420,7 @@
     background: linear-gradient(
       90deg,
       var(--mk-amber) var(--fill, 20%),
-      rgba(220, 228, 245, 0.14) var(--fill, 20%)
+      rgba(227, 218, 201, 0.14) var(--fill, 20%)
     );
     outline-offset: 6px;
   }
@@ -432,7 +432,7 @@
     border-radius: 999px;
     background: #fff;
     border: 5px solid var(--mk-amber);
-    box-shadow: 0 6px 18px -6px rgba(245, 166, 35, 0.9);
+    box-shadow: 0 6px 18px -6px rgba(229, 198, 144, 0.9);
     cursor: grab;
   }
 

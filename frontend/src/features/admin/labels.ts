@@ -15,7 +15,7 @@ export const ACTION_TONE: Record<AdminActionType, string> = {
   USER_REACTIVATED: 'bg-teal/15 text-cobalt',
   TRIP_CANCELLED: 'bg-chili-50 text-chili',
   SHIPMENT_CANCELLED: 'bg-chili-50 text-chili',
-  SHIPMENT_OTP_RESET: 'bg-marigold-50 text-[#8a5a06]',
+  SHIPMENT_OTP_RESET: 'bg-marigold-50 text-[#7a5a1e]',
   PAYMENT_VERIFIED: 'bg-teal/15 text-cobalt',
   PAYMENT_REJECTED: 'bg-chili-50 text-chili',
 }

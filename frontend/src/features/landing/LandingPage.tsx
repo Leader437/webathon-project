@@ -68,17 +68,17 @@ export function LandingPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="mk relative min-h-svh w-full overflow-x-clip bg-[#0A1124] antialiased selection:bg-[#F5A623] selection:text-[#0A1124]">
+      <div className="mk relative min-h-svh w-full overflow-x-clip bg-[#183630] antialiased selection:bg-[#E5C690] selection:text-[#183630]">
         <div
           ref={bar}
-          className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px] origin-left bg-gradient-to-r from-[#1F3FBF] via-[#6B8CFF] to-[#F5A623]"
+          className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px] origin-left bg-gradient-to-r from-[#183630] via-[#A8C3B5] to-[#E5C690]"
           style={{ transform: 'scaleX(0.001)', opacity: 0 }}
           aria-hidden="true"
         />
         <div className="mk-grain pointer-events-none fixed inset-0 z-[40]" aria-hidden="true" />
         <a
           href="#main"
-          className="sr-only z-[80] rounded-full bg-[#F5A623] px-4 py-2 font-semibold text-[#0A1124] focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+          className="sr-only z-[80] rounded-full bg-[#E5C690] px-4 py-2 font-semibold text-[#183630] focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
           Skip to content
         </a>

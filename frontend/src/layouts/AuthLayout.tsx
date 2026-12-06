@@ -13,7 +13,7 @@ export function AuthLayout({
 }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1fr_minmax(0,520px)]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0a1124] p-10 text-white lg:flex">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#183630] p-10 text-white lg:flex">
         <Brand tone="light" />
         <div className="flex max-w-md flex-col gap-6">
           <p className="font-display text-4xl text-white">Lahore — Multan — Karachi</p>

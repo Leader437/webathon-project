@@ -197,7 +197,7 @@ export function Segmented<T extends string>({
 }
 
 const roleTone: Record<Role, string> = {
-  SHIPPER: 'bg-marigold-50 text-[#8a5a06]',
+  SHIPPER: 'bg-marigold-50 text-[#7a5a1e]',
   CARRIER: 'bg-lacquer-50 text-lacquer',
   ADMIN: 'bg-night text-amber-soft',
 }

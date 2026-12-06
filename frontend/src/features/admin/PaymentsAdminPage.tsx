@@ -27,7 +27,7 @@ const screenshotUrl = (id: string) =>
 
 function PaymentStatus({ status }: { status: AdminPayment['status'] }) {
   const s = {
-    PENDING: { cls: 'bg-marigold-50 text-[#8a5a06]', icon: Clock3, label: 'To verify' },
+    PENDING: { cls: 'bg-marigold-50 text-[#7a5a1e]', icon: Clock3, label: 'To verify' },
     VERIFIED: { cls: 'bg-teal/15 text-cobalt', icon: CheckCircle2, label: 'Verified' },
     REJECTED: { cls: 'bg-chili-50 text-chili', icon: XCircle, label: 'Rejected' },
   }[status]
@@ -189,7 +189,7 @@ function DuesTable({ q, show, page, set }: TabProps & { show: string }) {
       header: 'To verify',
       cell: (d) => (
         <span
-          className={`figures ${d.pendingPaisa ? 'font-semibold text-[#8a5a06]' : 'text-muted'}`}
+          className={`figures ${d.pendingPaisa ? 'font-semibold text-[#7a5a1e]' : 'text-muted'}`}
         >
           {d.pendingPaisa ? formatMoney(d.pendingPaisa) : '—'}
         </span>

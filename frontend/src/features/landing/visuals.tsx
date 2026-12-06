@@ -38,7 +38,7 @@ const fadeUp = (delay = 0): Variants => ({
 /** The old way gets struck through when the card scrolls in. */
 export function StruckLine({ children }: { children: ReactNode }) {
   return (
-    <p className="relative inline-block text-sm text-[#545D72]">
+    <p className="relative inline-block text-sm text-[#5A6660]">
       <span className="sr-only">Before: </span>
       {children}
       <motion.span
@@ -59,26 +59,26 @@ export function CostVisual() {
   return (
     <Stage className="flex h-36 items-center justify-center px-6">
       <div className="w-full">
-        <div className="relative h-12 rounded-[4px] border-2 border-[#0E1730]/25 bg-white">
+        <div className="relative h-12 rounded-[4px] border-2 border-[#10261F]/25 bg-white">
           <motion.div
-            className="absolute inset-y-1 left-1 rounded-[2px] bg-[#F5A623]"
+            className="absolute inset-y-1 left-1 rounded-[2px] bg-[#E5C690]"
             variants={{
               rest: { width: '0%' },
               shown: { width: '14%', transition: { duration: 0.9, delay: 0.2, ease: EASE } },
               hover: { width: '22%', transition: { duration: 0.5, ease: EASE } },
             }}
           />
-          <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_calc(10%-1px),rgba(14,23,48,0.08)_calc(10%-1px)_10%)]" />
+          <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_calc(10%-1px),rgba(16,38,31,0.08)_calc(10%-1px)_10%)]" />
         </div>
         <div className="mt-1 flex justify-between px-3">
-          <span className="size-4 rounded-full bg-[#0E1730]" />
-          <span className="size-4 rounded-full bg-[#0E1730]" />
+          <span className="size-4 rounded-full bg-[#10261F]" />
+          <span className="size-4 rounded-full bg-[#10261F]" />
         </div>
         <motion.p
           variants={fadeUp(0.6)}
-          className="figures mt-1 text-center text-xs font-semibold text-[#545D72]"
+          className="figures mt-1 text-center text-xs font-semibold text-[#5A6660]"
         >
-          You pay for <span className="text-[#0E1730]">800 kg</span>, not 18,000
+          You pay for <span className="text-[#10261F]">800 kg</span>, not 18,000
         </motion.p>
       </div>
     </Stage>
@@ -97,11 +97,11 @@ export function PriceVisual() {
         <motion.div
           key={r.k}
           variants={fadeUp(0.15 + i * 0.15)}
-          className="flex items-center justify-between rounded-[10px] border border-[#0E1730]/10 bg-white px-3 py-2"
+          className="flex items-center justify-between rounded-[10px] border border-[#10261F]/10 bg-white px-3 py-2"
         >
-          <span className="text-xs text-[#545D72]">{r.k}</span>
+          <span className="text-xs text-[#5A6660]">{r.k}</span>
           <span
-            className={`figures text-sm ${r.strike ? 'text-[#545D72] line-through decoration-[#D2382A]' : 'text-[#0E1730]'}`}
+            className={`figures text-sm ${r.strike ? 'text-[#5A6660] line-through decoration-[#D2382A]' : 'text-[#10261F]'}`}
           >
             {r.v}
           </span>
@@ -113,7 +113,7 @@ export function PriceVisual() {
           shown: { opacity: 1, scale: 1, transition: { duration: 0.5, delay: 0.5, ease: EASE } },
           hover: { opacity: 1, scale: 1.06, transition: { duration: 0.3 } },
         }}
-        className="self-end rounded-full bg-[#E8ECFB] px-3 py-1 text-xs font-bold text-[#1F3FBF]"
+        className="self-end rounded-full bg-[#DDE6E1] px-3 py-1 text-xs font-bold text-[#183630]"
       >
         Save ~Rs 81,600
       </motion.div>
@@ -127,9 +127,9 @@ export function TrackVisual() {
   return (
     <Stage className="flex h-36 items-center px-6">
       <div className="relative w-full">
-        <div className="absolute top-[7px] right-2 left-2 h-0.5 bg-[#0E1730]/15" />
+        <div className="absolute top-[7px] right-2 left-2 h-0.5 bg-[#10261F]/15" />
         <motion.div
-          className="absolute top-[7px] left-2 h-0.5 bg-[#0B7F8E]"
+          className="absolute top-[7px] left-2 h-0.5 bg-[#2E6B5B]"
           variants={{
             rest: { width: '0%' },
             shown: { width: '33%', transition: { duration: 1, delay: 0.2, ease: EASE } },
@@ -144,13 +144,13 @@ export function TrackVisual() {
               className="flex flex-col items-center gap-2"
             >
               <span
-                className={`relative size-4 rounded-full border-2 ${i <= 1 ? 'border-[#0B7F8E] bg-[#0B7F8E]' : 'border-[#0E1730]/30 bg-white'}`}
+                className={`relative size-4 rounded-full border-2 ${i <= 1 ? 'border-[#2E6B5B] bg-[#2E6B5B]' : 'border-[#10261F]/30 bg-white'}`}
               >
                 {i === 1 && (
-                  <span className="mk-pulse absolute inset-0 rounded-full bg-[#0B7F8E]" />
+                  <span className="mk-pulse absolute inset-0 rounded-full bg-[#2E6B5B]" />
                 )}
               </span>
-              <span className="text-[11px] font-semibold text-[#0E1730]">{c}</span>
+              <span className="text-[11px] font-semibold text-[#10261F]">{c}</span>
             </motion.div>
           ))}
         </div>
@@ -170,15 +170,15 @@ export function RouteOrderVisual() {
             <span
               className={`rounded-[10px] border px-2 py-1 text-[11px] font-semibold ${
                 i === 1 || i === 3
-                  ? 'border-[#0B7F8E] bg-[#0B7F8E] text-white'
-                  : 'border-[#0E1730]/10 bg-white text-[#545D72]'
+                  ? 'border-[#2E6B5B] bg-[#2E6B5B] text-white'
+                  : 'border-[#10261F]/10 bg-white text-[#5A6660]'
               }`}
             >
               {s}
             </span>
             {i < stops.length - 1 && (
               <motion.span
-                className={`h-0.5 w-3 sm:w-5 ${i >= 1 ? 'bg-[#0B7F8E]' : 'bg-[#0E1730]/15'}`}
+                className={`h-0.5 w-3 sm:w-5 ${i >= 1 ? 'bg-[#2E6B5B]' : 'bg-[#10261F]/15'}`}
                 variants={{
                   rest: { scaleX: 0 },
                   shown: { scaleX: 1, transition: { delay: 0.3 + i * 0.1 } },
@@ -197,9 +197,9 @@ export function RouteOrderVisual() {
 export function CapacityVisual() {
   return (
     <Stage className="flex h-32 flex-col justify-center gap-3 px-6">
-      <div className="relative h-7 overflow-hidden rounded-[4px] border border-[#0E1730]/15 bg-white">
+      <div className="relative h-7 overflow-hidden rounded-[4px] border border-[#10261F]/15 bg-white">
         <motion.div
-          className="absolute inset-y-0 left-0 bg-[#F5A623]"
+          className="absolute inset-y-0 left-0 bg-[#E5C690]"
           variants={{
             rest: { width: '0%' },
             shown: { width: '86%', transition: { duration: 1, delay: 0.2, ease: EASE } },
@@ -211,7 +211,7 @@ export function CapacityVisual() {
         variants={fadeUp(0.7)}
         className="flex items-center justify-between text-[11px] font-semibold"
       >
-        <span className="figures text-[#545D72]">Booked 10,300 / 12,000 kg</span>
+        <span className="figures text-[#5A6660]">Booked 10,300 / 12,000 kg</span>
         <span className="flex items-center gap-1 rounded-full bg-[#FCE8E5] px-2 py-0.5 text-[#D2382A]">
           <Lock className="size-3" /> 2,000 kg refused
         </span>
@@ -224,10 +224,10 @@ export function CapacityVisual() {
 export function RateVisual() {
   return (
     <Stage className="flex h-32 flex-col justify-center gap-3 px-6">
-      <div className="relative h-2 rounded-full bg-[#0E1730]/10">
-        <div className="absolute inset-y-0 left-[30%] w-[40%] rounded-full bg-[#E8ECFB] ring-1 ring-[#1F3FBF]/30" />
+      <div className="relative h-2 rounded-full bg-[#10261F]/10">
+        <div className="absolute inset-y-0 left-[30%] w-[40%] rounded-full bg-[#DDE6E1] ring-1 ring-[#183630]/30" />
         <motion.span
-          className="absolute -top-1.5 size-5 rounded-full border-4 border-white bg-[#1F3FBF] shadow"
+          className="absolute -top-1.5 size-5 rounded-full border-4 border-white bg-[#183630] shadow"
           variants={{
             rest: { left: '5%' },
             shown: { left: '48%', transition: { duration: 1, delay: 0.2, ease: EASE } },
@@ -237,10 +237,10 @@ export function RateVisual() {
       </div>
       <motion.div
         variants={fadeUp(0.6)}
-        className="figures flex justify-between text-[11px] text-[#545D72]"
+        className="figures flex justify-between text-[11px] text-[#5A6660]"
       >
         <span>Rs 5.2/kg</span>
-        <span className="font-bold text-[#1F3FBF]">Suggested Rs 6.5/kg</span>
+        <span className="font-bold text-[#183630]">Suggested Rs 6.5/kg</span>
         <span>Rs 7.8/kg</span>
       </motion.div>
     </Stage>
@@ -255,11 +255,11 @@ export function CodeVisual() {
       {digits.map((d, i) => (
         <motion.span
           key={i}
-          className="figures flex h-10 w-8 items-center justify-center rounded-[6px] border border-[#0E1730]/15 bg-white text-lg text-[#0E1730]"
+          className="figures flex h-10 w-8 items-center justify-center rounded-[6px] border border-[#10261F]/15 bg-white text-lg text-[#10261F]"
           variants={{
             rest: { opacity: 0, y: 6 },
             shown: { opacity: 1, y: 0, transition: { delay: 0.15 + i * 0.08 } },
-            hover: { opacity: 1, y: 0, borderColor: '#1F3FBF' },
+            hover: { opacity: 1, y: 0, borderColor: '#183630' },
           }}
         >
           {d}
@@ -267,7 +267,7 @@ export function CodeVisual() {
       ))}
       <motion.span
         variants={fadeUp(0.8)}
-        className="ml-1 flex size-8 items-center justify-center rounded-full bg-[#1F3FBF] text-white"
+        className="ml-1 flex size-8 items-center justify-center rounded-full bg-[#183630] text-white"
       >
         <Check className="size-4" strokeWidth={3} />
       </motion.span>
@@ -296,7 +296,7 @@ export function PhotoVisual() {
       </motion.div>
       <motion.span
         variants={fadeUp(0.6)}
-        className="figures absolute right-5 bottom-4 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#545D72] shadow"
+        className="figures absolute right-5 bottom-4 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#5A6660] shadow"
       >
         ≤ 1 MB
       </motion.span>
@@ -317,10 +317,10 @@ export function UrduVisual() {
         <motion.div
           key={en}
           variants={fadeUp(0.1 * i)}
-          className="flex flex-col items-center rounded-[10px] border border-[#0E1730]/10 bg-white px-3 py-2"
+          className="flex flex-col items-center rounded-[10px] border border-[#10261F]/10 bg-white px-3 py-2"
         >
-          <span className="text-[12px] font-semibold text-[#0E1730]">{en}</span>
-          <span lang="ur" dir="rtl" className="font-urdu text-[13px] text-[#545D72]">
+          <span className="text-[12px] font-semibold text-[#10261F]">{en}</span>
+          <span lang="ur" dir="rtl" className="font-urdu text-[13px] text-[#5A6660]">
             {ur}
           </span>
         </motion.div>
@@ -337,7 +337,7 @@ export function DashboardVisual() {
       {bars.map((h, i) => (
         <motion.span
           key={i}
-          className={`w-6 rounded-t-[3px] ${i === bars.length - 1 ? 'bg-[#F5A623]' : 'bg-[#1F3FBF]/75'}`}
+          className={`w-6 rounded-t-[3px] ${i === bars.length - 1 ? 'bg-[#E5C690]' : 'bg-[#183630]/75'}`}
           variants={{
             rest: { height: 0 },
             shown: {
@@ -358,13 +358,13 @@ export function LinkVisual() {
     <Stage className="flex h-32 items-center justify-center px-5">
       <motion.div
         variants={fadeUp(0.2)}
-        className="flex items-center gap-2 rounded-full border border-[#0E1730]/10 bg-white py-2 pr-4 pl-2 shadow-sm"
+        className="flex items-center gap-2 rounded-full border border-[#10261F]/10 bg-white py-2 pr-4 pl-2 shadow-sm"
       >
-        <span className="relative flex size-7 items-center justify-center rounded-full bg-[#0B7F8E] text-white">
-          <span className="mk-pulse absolute inset-0 rounded-full bg-[#0B7F8E]" />
+        <span className="relative flex size-7 items-center justify-center rounded-full bg-[#2E6B5B] text-white">
+          <span className="mk-pulse absolute inset-0 rounded-full bg-[#2E6B5B]" />
           <MapPin className="relative size-3.5" />
         </span>
-        <span className="figures text-[12px] text-[#0E1730]">/track/24d13fae…</span>
+        <span className="figures text-[12px] text-[#10261F]">/track/24d13fae…</span>
       </motion.div>
     </Stage>
   )

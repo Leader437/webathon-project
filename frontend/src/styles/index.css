@@ -3,28 +3,28 @@
 
 /* Design tokens — see docs/UI_UX_GUIDELINES.md §2. */
 @theme {
-  /* "Night highway" palette: navy ink, royal action, headlight amber cargo, teal route. */
-  --color-ink: #0e1730;
-  --color-limewash: #f6f4ef;
-  --color-sheet: #ffffff;
-  --color-lacquer: #1f3fbf;
-  --color-lacquer-50: #e8ecfb;
-  --color-marigold: #f5a623;
-  --color-marigold-50: #fef1d9;
-  --color-cobalt: #0b7f8e;
-  --color-cobalt-50: #dff4f6;
+  /* Brand palette: deep green #183630 (action, night bands), beige #E3DAC9 (surfaces), gold #E5C690 (accent). */
+  --color-ink: #10261f;
+  --color-limewash: #ece4d5;
+  --color-sheet: #fbf8f2;
+  --color-lacquer: #183630;
+  --color-lacquer-50: #dde6e1;
+  --color-marigold: #e5c690;
+  --color-marigold-50: #f6eddb;
+  --color-cobalt: #2e6b5b;
+  --color-cobalt-50: #e0ebe5;
   --color-chili: #d2382a;
   --color-chili-50: #fce8e5;
-  --color-dust: #dad7cf;
-  --color-muted: #5c6478;
+  --color-dust: #d6cbb5;
+  --color-muted: #5a6660;
 
   /* Night bands + highlights from the landing page (landing.css .mk), used by the admin panel. */
-  --color-night: #0a1124;
-  --color-night-2: #0f1830;
-  --color-night-3: #16213f;
-  --color-amber-soft: #ffc966;
-  --color-sky: #6b8cff;
-  --color-teal: #2bc0cf;
+  --color-night: #183630;
+  --color-night-2: #1c3d36;
+  --color-night-3: #234a41;
+  --color-amber-soft: #ecd6aa;
+  --color-sky: #a8c3b5;
+  --color-teal: #6fa08c;
 
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
   --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
@@ -45,7 +45,7 @@
   --radius-sheet: 16px;
   --radius-bed: 3px;
 
-  --shadow-float: 0 8px 24px -8px rgb(14 23 48 / 0.25);
+  --shadow-float: 0 8px 24px -8px rgb(16 38 31 / 0.25);
 }
 
 @layer base {
