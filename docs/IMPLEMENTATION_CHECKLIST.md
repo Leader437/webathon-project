@@ -9,7 +9,7 @@ Rules: a task is `[x]` only after its behaviour is implemented **and** tested (a
 | Phase | Done | Total | % |
 |---|---|---|---|
 | 1 Requirements & planning | 19 | 19 | 100 % |
-| 2 Architecture & DB design | 0 | 14 | 0 % |
+| 2 Architecture & DB design | 2 | 14 | 14 % |
 | 3 UI/UX & frontend | 0 | 38 | 0 % |
 | 4 Backend & database | 0 | 47 | 0 % |
 | 5 Integration | 0 | 11 | 0 % |
@@ -17,7 +17,7 @@ Rules: a task is `[x]` only after its behaviour is implemented **and** tested (a
 | 7 Production prep | 0 | 10 | 0 % |
 | 8 CI/CD | 0 | 8 | 0 % |
 | 9 Deploy & verify | 0 | 9 | 0 % |
-| **Overall (MVP)** | **19** | **172** | **11 %** |
+| **Overall (MVP)** | **21** | **172** | **12 %** |
 
 Optional items (section 10) are excluded from the overall percentage.
 
@@ -48,9 +48,9 @@ Optional items (section 10) are excluded from the overall percentage.
 ## Phase 2 — Architecture & database design
 
 - [ ] 2.1 Update ADRs/requirements with answers to Q1–Q8
-- [ ] 2.2 Root files: `.editorconfig`, `.nvmrc` (Node 20)
+- [x] 2.2 Root files: `.editorconfig`, `.nvmrc` (Node 24 LTS)
 - [ ] 2.3 Create `development` branch after first commit
-- [ ] 2.4 Scaffold `frontend/` (Vite React-TS, strict TS, ESLint, Prettier, Tailwind)
+- [x] 2.4 Scaffold `frontend/` (Vite React-TS, strict TS, oxlint, Prettier, Tailwind) — build, lint, tests verified
 - [ ] 2.5 Scaffold `backend/` (Nest CLI, strict TS, ESLint, Prettier)
 - [ ] 2.6 Install Prisma; `schema.prisma` with all models/enums per DATABASE_DESIGN
 - [ ] 2.7 First migration + hand-written CHECK constraints and partial unique index

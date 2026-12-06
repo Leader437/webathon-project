@@ -5,7 +5,7 @@ _Last updated: 2026-12-06_
 | | |
 |---|---|
 | **Current phase** | Deadline build (12:20 PKT today): parallel frontend (Laptop A) + backend (Laptop B) — see PARALLEL_WORK.md |
-| **Overall progress** | 18 / 172 MVP checklist tasks = **10 %** (see IMPLEMENTATION_CHECKLIST) |
+| **Overall progress** | 21 / 172 MVP checklist tasks = **12 %** (see IMPLEMENTATION_CHECKLIST) |
 | **Repository** | Local git initialised on `main`, remote `origin` = https://github.com/Leader437/webathon-project.git (planning docs pushed to `main`) |
 | **Deployments** | None |
 
@@ -21,4 +21,4 @@ _Last updated: 2026-12-06_
 - Phase 2 will need a Neon project (owner's account) for the `dev` database branch, or a local PostgreSQL install.
 
 ## Application code status
-No application code exists yet (by design). `frontend/` and `backend/` will be scaffolded in Phase 2.
+`frontend/` initialised (Vite 8, React 19, TS strict, Tailwind v4 tokens, Router, TanStack Query, RHF + Zod, Vitest + RTL + MSW, typed API client mirroring API_CONTRACT). `backend/` not yet in the repo — owned by Laptop B.

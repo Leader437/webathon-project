@@ -31,3 +31,12 @@ Chronological, newest last. Each entry: date, session summary, verification, nex
 
 - Deadline 12:20 PKT today. Work split: Laptop A frontend (`feature/frontend`), Laptop B backend (`feature/backend`).
 - Added docs/API_CONTRACT.md (binding MVP interface with exact types) and docs/PARALLEL_WORK.md (ownership, timeline, MVP scope cut, Laptop B kickoff prompt).
+
+## 2026-12-06 10:45 PKT — Frontend initialised
+
+- `frontend/` created with Vite (react-ts template: React 19, Vite 8, TypeScript 7). Added React Router, TanStack Query, React Hook Form, Zod, lucide-react, Archivo variable font, Tailwind v4 (`@tailwindcss/vite`), Vitest + Testing Library + jsdom + MSW, Prettier. Linter is **oxlint** (the template's default) instead of ESLint.
+- Strict TS, `@/` alias, `/api` dev proxy → `localhost:3000`, design tokens in `src/styles/index.css`, contract types in `src/types/api.ts`, `lib/http.ts` (cookies, X-Requested-With, ApiError), `lib/format.ts` (+ tests), router with placeholder landing and 404, `vercel.json` (Render URL placeholder), `.env.example`.
+- Root `.nvmrc` (24) and `.editorconfig`.
+- Verified: `npm run typecheck`, `npm run lint`, `npm test` (5 passed), `npm run build` all succeed.
+- Disk: C: was full (0 GB); cleared the npm cache (7.9 GB, re-downloadable) to install.
+- A local, uncommitted `backend/` folder exists on Laptop A from an interrupted scaffold; it is not part of the repo (backend is owned by Laptop B).

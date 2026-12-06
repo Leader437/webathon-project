@@ -19,7 +19,7 @@ All files in `docs/`, root `README.md`, root `.gitignore`.
 - Nothing blocking. Neon `dev` database (or local Postgres) needed at Phase 2 step 2.8.
 
 ## Exact next action
-Laptop A: scaffold `frontend/` with Vite and build pages against mock data per API_CONTRACT.md. Laptop B: follow the prompt in PARALLEL_WORK.md.
+Laptop A: frontend is scaffolded — build UI primitives, domain components (LoadBar, RouteLine) and pages against MSW mocks per API_CONTRACT.md. Laptop B: follow the prompt in PARALLEL_WORK.md.
 
 ## Session start procedure (for any new session/account)
 1. Read README.md, docs/PROJECT_STATUS.md, docs/IMPLEMENTATION_CHECKLIST.md, docs/CURRENT_TASK.md, docs/DEVELOPMENT_LOG.md, docs/KNOWN_ISSUES.md.
