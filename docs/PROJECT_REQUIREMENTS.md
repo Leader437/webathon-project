@@ -242,4 +242,4 @@ Each has a recommended default that the plan currently assumes.
 | Q5 | **Tracking & maps.** Schematic route progress or real map? | Schematic route line (no API keys, fast, on-brand); Leaflet map optional later. |
 | Q6 | **Delivery photo storage.** Postgres (no extra service) or an object store (e.g. Cloudinary free tier)? | Postgres bytea, ≤ 1 MB per photo after client-side compression. |
 | Q7 | **Language.** English only, or Urdu too? | English for MVP; Urdu city names shown alongside on route lines. |
-| Q8 | **Deadline / demo date** for the webathon? | Needed to cut scope realistically. |
+| Q8 | **Deadline / demo date** for the webathon? | **Answered: 12:20 PKT, 2026-12-06.** Scope cut in [PARALLEL_WORK.md](PARALLEL_WORK.md). |

@@ -26,3 +26,8 @@ Chronological, newest last. Each entry: date, session summary, verification, nex
 - Owner approved the plan; Q1–Q7 accepted with recommended defaults; Q8 (deadline) still open.
 - First commit of planning docs pushed to `origin/main`.
 - Next: Phase 2 — update ADR statuses to Accepted, scaffold backend and frontend, write Prisma schema.
+
+## 2026-12-06 10:20 PKT — Deadline set, parallel build planned
+
+- Deadline 12:20 PKT today. Work split: Laptop A frontend (`feature/frontend`), Laptop B backend (`feature/backend`).
+- Added docs/API_CONTRACT.md (binding MVP interface with exact types) and docs/PARALLEL_WORK.md (ownership, timeline, MVP scope cut, Laptop B kickoff prompt).

@@ -8,7 +8,7 @@ Rules: a task is `[x]` only after its behaviour is implemented **and** tested (a
 
 | Phase | Done | Total | % |
 |---|---|---|---|
-| 1 Requirements & planning | 18 | 19 | 95 % |
+| 1 Requirements & planning | 19 | 19 | 100 % |
 | 2 Architecture & DB design | 0 | 14 | 0 % |
 | 3 UI/UX & frontend | 0 | 38 | 0 % |
 | 4 Backend & database | 0 | 47 | 0 % |
@@ -17,7 +17,7 @@ Rules: a task is `[x]` only after its behaviour is implemented **and** tested (a
 | 7 Production prep | 0 | 10 | 0 % |
 | 8 CI/CD | 0 | 8 | 0 % |
 | 9 Deploy & verify | 0 | 9 | 0 % |
-| **Overall (MVP)** | **18** | **172** | **10 %** |
+| **Overall (MVP)** | **19** | **172** | **11 %** |
 
 Optional items (section 10) are excluded from the overall percentage.
 
@@ -42,7 +42,7 @@ Optional items (section 10) are excluded from the overall percentage.
 - [x] 1.15 DEPLOYMENT_GUIDE.md
 - [x] 1.16 ENVIRONMENT_VARIABLES.md
 - [x] 1.17 README.md + root .gitignore
-- [/] 1.18 Owner answers open questions Q1–Q8 (PROJECT_REQUIREMENTS §16) — defaults for Q1–Q7 accepted 2026-12-06; Q8 (deadline) still open
+- [x] 1.18 Owner answers open questions Q1–Q8 (PROJECT_REQUIREMENTS §16) — defaults for Q1–Q7 accepted; deadline 12:20 PKT 2026-12-06 (MVP cut: PARALLEL_WORK.md)
 - [x] 1.19 Owner approves plan → start Phase 2 (approved 2026-12-06)
 
 ## Phase 2 — Architecture & database design

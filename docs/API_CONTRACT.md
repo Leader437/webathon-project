@@ -1,0 +1,281 @@
+# WapsiLoad — MVP API Contract (binding)
+
+**This file is the single source of truth for the frontend ↔ backend interface during the deadline build.** It overrides [API_DOCUMENTATION.md](API_DOCUMENTATION.md) wherever they differ. Any change must be made here first, committed and pushed, before code depends on it.
+
+## 0. Conventions
+
+- Base path `/api` (Nest `app.setGlobalPrefix('api')`). Backend runs on `http://localhost:3000`; frontend dev server proxies `/api` → `:3000`.
+- JSON bodies and responses, camelCase keys. Dates `YYYY-MM-DD`; timestamps ISO-8601 strings (UTC). Money: integer **paisa** (`…Paisa`). Weight: integer kg. IDs: uuid strings, except `City.id` (number).
+- **Auth:** one JWT in httpOnly cookie `access_token` (7 days, `SameSite=Lax`, `Secure` when `NODE_ENV=production`, `path=/`). No refresh token in MVP. Frontend sends `credentials: 'include'`.
+- **CSRF header:** every `POST/PATCH/PUT/DELETE` must send `X-Requested-With: wapsiload`; otherwise 403 `FORBIDDEN`.
+- Lists return plain arrays (no pagination in MVP).
+- Nullable fields are always present with `null` (never omitted).
+
+### Error envelope (every non-2xx)
+```ts
+interface ApiError {
+  statusCode: number;
+  code: ErrorCode;
+  message: string;            // human readable, safe to show
+  details?: Record<string, unknown>; // VALIDATION_FAILED → { fields: { [field]: string[] } }
+}
+type ErrorCode =
+  | 'VALIDATION_FAILED'   // 400
+  | 'UNAUTHENTICATED'     // 401 (missing/invalid cookie)
+  | 'INVALID_CREDENTIALS' // 401
+  | 'FORBIDDEN'           // 403 (wrong role / not owner / missing header)
+  | 'NOT_FOUND'           // 404
+  | 'ALREADY_EXISTS'      // 409
+  | 'INVALID_STATE'       // 409 (transition not allowed)
+  | 'CAPACITY_EXCEEDED'   // 409, details: { availableKg: number }
+  | 'OTP_INCORRECT'       // 422, details: { attemptsLeft: number }
+  | 'OTP_LOCKED'          // 423
+  | 'TOO_MANY_REQUESTS'   // 429
+  | 'INTERNAL_ERROR';     // 500
+```
+
+## 1. Shared types
+
+```ts
+type Role = 'SHIPPER' | 'CARRIER';
+type TruckType = 'SHEHZORE' | 'MAZDA' | 'SIX_WHEELER' | 'TEN_WHEELER' | 'TRAILER_22_WHEELER';
+type TripStatus = 'OPEN' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+type ShipmentStatus =
+  | 'REQUESTED' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'EXPIRED'
+  | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED';
+type GoodsCategory =
+  | 'GENERAL' | 'TEXTILES' | 'FOOD_PACKAGED' | 'AGRICULTURE' | 'ELECTRONICS'
+  | 'FURNITURE' | 'BUILDING_MATERIALS' | 'MACHINERY_PARTS' | 'OTHER';
+
+interface User {
+  id: string;
+  role: Role;
+  fullName: string;
+  phone: string;               // "+923001234567"
+  businessName: string | null;
+  createdAt: string;
+}
+
+interface City {
+  id: number;
+  name: string;                // "Multan"
+  nameUr: string;              // "ملتان"
+  province: string;            // "PUNJAB"
+  latitude: number;
+  longitude: number;
+}
+
+interface TripStop {
+  id: string;                  // trip_stops.id
+  seq: number;                 // 0 = origin
+  city: City;
+}
+
+interface CarrierSummary {
+  id: string;
+  fullName: string;
+  businessName: string | null;
+  completedTrips: number;
+}
+
+interface Trip {
+  id: string;
+  status: TripStatus;
+  departureDate: string;       // "2026-12-10"
+  stops: TripStop[];           // ordered by seq
+  truckType: TruckType;
+  truckRegNo: string;          // owner: full "LES-1234"; others: masked "LES-••34"
+  capacityKg: number;
+  bookedKg: number;
+  pendingKg: number;           // sum of REQUESTED weights; 0 for non-owners
+  freeKg: number;              // capacityKg - bookedKg
+  ratePerKgPaisa: number;
+  driverName: string | null;   // null for non-owners
+  driverPhone: string | null;  // null for non-owners
+  notes: string | null;
+  carrier: CarrierSummary;
+  createdAt: string;
+}
+
+interface Quote {
+  distanceKm: number;
+  weightKg: number;
+  ratePerKgPaisa: number;
+  freightPaisa: number;              // weightKg * ratePerKgPaisa
+  fullTruckType: TruckType;          // smallest type whose default payload >= weightKg
+  fullTruckEstimatePaisa: number;
+  savingPaisa: number;               // max(0, fullTruckEstimate - freight)
+}
+
+interface SearchResult {
+  trip: Trip;
+  pickupStopId: string;
+  dropStopId: string;
+  quote: Quote;
+}
+
+interface PartySummary {
+  id: string;
+  fullName: string;
+  businessName: string | null;
+  phone: string | null;        // null until shipment is ACCEPTED or later
+}
+
+interface Shipment {
+  id: string;
+  referenceCode: string;       // "WL-7K2Q9M"
+  status: ShipmentStatus;
+  trip: {
+    id: string;
+    status: TripStatus;
+    departureDate: string;
+    stops: TripStop[];
+    truckType: TruckType;
+    truckRegNo: string;
+  };
+  pickupStop: TripStop;
+  dropStop: TripStop;
+  weightKg: number;
+  goodsCategory: GoodsCategory;
+  goodsDescription: string;
+  pickupAddress: string;
+  dropAddress: string;
+  receiverName: string;
+  receiverPhone: string;
+  notes: string | null;
+  pricing: {
+    distanceKm: number;
+    ratePerKgPaisa: number;
+    freightPaisa: number;
+    commissionPaisa: number;
+    carrierPayoutPaisa: number;
+    fullTruckEstimatePaisa: number;
+    savingPaisa: number;
+  };
+  shipper: PartySummary;
+  carrier: PartySummary;
+  otpCode: string | null;        // ONLY for the shipper, only ACCEPTED/PICKED_UP/IN_TRANSIT; else null
+  trackingToken: string | null;  // shipper and carrier, set on acceptance
+  hasDeliveryProof: boolean;
+  statusReason: string | null;   // rejection / cancellation reason
+  createdAt: string;             // = requested at
+  acceptedAt: string | null;
+  pickedUpAt: string | null;
+  inTransitAt: string | null;
+  deliveredAt: string | null;
+  closedAt: string | null;       // rejected / cancelled / expired
+}
+
+interface CheckIn {
+  id: string;
+  city: City;
+  note: string | null;
+  createdAt: string;
+}
+```
+
+## 2. Endpoints
+
+`Auth` column: P = public, A = any logged-in, S = shipper, C = carrier. "owner" = carrier who posted the trip / shipper who created the shipment.
+
+### Health & auth
+| Method | Path | Auth | Request | 2xx response |
+|---|---|---|---|---|
+| GET | `/health` | P | — | `{ status: 'ok', db: 'up' }` |
+| POST | `/auth/register` | P | `{ fullName, phone, password, role: Role, businessName?: string }` | 201 `{ user: User }` + cookie |
+| POST | `/auth/login` | P | `{ phone, password }` | 200 `{ user: User }` + cookie |
+| POST | `/auth/logout` | A | — | 204, cookie cleared |
+| GET | `/auth/me` | A | — | 200 `{ user: User }` |
+
+Validation: `phone` accepts `03XXXXXXXXX` or `+923XXXXXXXXX`, stored/returned as `+923XXXXXXXXX`. `password` 8–72 chars, ≥ 1 letter and ≥ 1 digit. `fullName` 2–100. Duplicate phone → 409 `ALREADY_EXISTS`.
+
+### Cities & pricing
+| Method | Path | Auth | Request | 2xx response |
+|---|---|---|---|---|
+| GET | `/cities` | P | — | `City[]` sorted by name |
+| GET | `/pricing/suggest-rate` | C | query `truckType`, `stopCityIds` (comma list, ordered, ≥ 2) | `{ distanceKm: number, suggestedRatePerKgPaisa: number, minPaisa: number, maxPaisa: number }` |
+| GET | `/pricing/quote` | S | query `tripId`, `pickupCityId`, `dropCityId`, `weightKg` | `Quote` (400 if cities not in order on route) |
+
+### Trips (carrier)
+| Method | Path | Auth | Request | 2xx response |
+|---|---|---|---|---|
+| POST | `/trips` | C | `{ truckType, truckRegNo, capacityKg, stopCityIds: number[], departureDate, ratePerKgPaisa, driverName?, driverPhone?, notes? }` | 201 `Trip` |
+| GET | `/trips/mine` | C | query `status?` (comma list of TripStatus) | `Trip[]` newest departure first |
+| GET | `/trips/:id` | A | — | `Trip` (owner view or public view) |
+| POST | `/trips/:id/start` | C owner | — | `Trip` (OPEN → IN_PROGRESS; REQUESTED shipments → EXPIRED) |
+| POST | `/trips/:id/complete` | C owner | — | `Trip` (409 `INVALID_STATE` if ACCEPTED/PICKED_UP/IN_TRANSIT shipments remain) |
+| POST | `/trips/:id/cancel` | C owner | `{ reason: string }` | `Trip` (409 if any shipment PICKED_UP or later; REQUESTED → EXPIRED, ACCEPTED → CANCELLED, kg released) |
+| GET | `/trips/:id/shipments` | C owner | query `status?` (comma list) | `Shipment[]` |
+| POST | `/trips/:id/check-ins` | C owner | `{ cityId: number, note?: string }` | 201 `CheckIn` (trip must be IN_PROGRESS; PICKED_UP shipments → IN_TRANSIT) |
+| GET | `/trips/:id/check-ins` | C owner or S with a shipment on trip | — | `CheckIn[]` newest first |
+
+Trip validation: `stopCityIds` 2–8 unique ids; `departureDate` ≥ today (Asia/Karachi); `capacityKg` 100–60000; `ratePerKgPaisa` 100–100000; `truckRegNo` 3–20 chars `[A-Za-z0-9- ]` (stored upper-case).
+
+### Search (shipper)
+| Method | Path | Auth | Request | 2xx response |
+|---|---|---|---|---|
+| GET | `/search/trips` | S | query `originCityId`, `destinationCityId`, `date`, `weightKg`, `flexDays?` (0–7, default 2), `sort?` (`price` \| `date`, default `price`) | `SearchResult[]` |
+
+Match rule: both cities are stops with pickup `seq` < drop `seq`; trip `OPEN`; `departureDate` within `date ± flexDays` and ≥ today; `freeKg ≥ weightKg`.
+
+### Shipments
+| Method | Path | Auth | Request | 2xx response |
+|---|---|---|---|---|
+| POST | `/shipments` | S | `{ tripId, pickupCityId, dropCityId, weightKg, goodsCategory, goodsDescription, pickupAddress, dropAddress, receiverName, receiverPhone, notes? }` | 201 `Shipment` (REQUESTED) |
+| GET | `/shipments/mine` | S | query `status?` | `Shipment[]` newest first |
+| GET | `/shipments/:id` | S owner or C owner | — | `Shipment` |
+| POST | `/shipments/:id/accept` | C owner | — | `Shipment` (ACCEPTED; reserves kg atomically; sets `otpCode`, `trackingToken`) |
+| POST | `/shipments/:id/reject` | C owner | `{ reason?: string }` | `Shipment` |
+| POST | `/shipments/:id/cancel` | S owner | `{ reason?: string }` | `Shipment` (from REQUESTED/ACCEPTED; releases kg if ACCEPTED) |
+| POST | `/shipments/:id/pickup` | C owner | — | `Shipment` (ACCEPTED → PICKED_UP) |
+| POST | `/shipments/:id/in-transit` | C owner | — | `Shipment` (PICKED_UP → IN_TRANSIT) |
+| POST | `/shipments/:id/deliver` | C owner | `multipart/form-data`: `otp` (6 digits), `photo` (image/jpeg\|png\|webp, ≤ 1 MB) | `Shipment` (PICKED_UP/IN_TRANSIT → DELIVERED; trip auto-completes if nothing left) |
+| GET | `/shipments/:id/proof` | S owner or C owner | — | image bytes |
+
+Shipment create validation: weight 1 – trip `freeKg`; text fields 2–200 chars; `receiverPhone` same phone rule; one active (REQUESTED/ACCEPTED) shipment per shipper per trip (409 `ALREADY_EXISTS`); trip must be OPEN (409 `INVALID_STATE`); weight > freeKg → 409 `CAPACITY_EXCEEDED`.
+Deliver: wrong OTP → 422 `OTP_INCORRECT` with `attemptsLeft`; after 5 wrong → 423 `OTP_LOCKED`.
+
+### Public tracking
+| Method | Path | Auth | 2xx response |
+|---|---|---|---|
+| GET | `/tracking/:token` | P | `TrackingView` (404 `NOT_FOUND` for unknown token) |
+| GET | `/tracking/:token/proof` | P | image bytes (404 if none) |
+
+```ts
+interface TrackingView {
+  referenceCode: string;
+  status: ShipmentStatus;
+  route: { city: City; seq: number; isPickup: boolean; isDrop: boolean }[];
+  timeline: { status: ShipmentStatus; at: string }[];   // oldest first
+  checkIns: { city: City; note: string | null; at: string }[]; // newest first, only after pickup
+  carrierFirstName: string;
+  truckType: TruckType;
+  departureDate: string;
+  deliveredAt: string | null;
+  hasProof: boolean;
+}
+```
+Never includes phone numbers, OTP, addresses or prices.
+
+### Dashboards
+| Method | Path | Auth | 2xx response |
+|---|---|---|---|
+| GET | `/dashboard/carrier` | C | `{ totalEarningsPaisa, monthEarningsPaisa, completedTrips, avgLoadFactor /* 0..1 */, pendingRequests, activeTrips, upcomingTrips: Trip[], earningsByMonth: { month: string /* "2026-12" */, payoutPaisa: number }[] /* last 6 months, oldest first */ }` |
+| GET | `/dashboard/shipper` | S | `{ totalShipments, activeShipments, deliveredShipments, totalSpentPaisa, totalSavedPaisa, recentShipments: Shipment[] /* max 5 */ }` |
+
+Earnings = Σ `carrierPayoutPaisa` of DELIVERED shipments. Load factor per completed trip = Σ delivered kg ÷ capacityKg. Spent/saved = Σ over DELIVERED shipments.
+
+## 3. Pricing constants (backend; estimates, labelled as such in UI)
+
+| TruckType | Default payload kg | Full-truck estimate per km (PKR) |
+|---|---|---|
+| SHEHZORE | 1,500 | 70 |
+| MAZDA | 5,000 | 110 |
+| SIX_WHEELER | 10,000 | 160 |
+| TEN_WHEELER | 18,000 | 220 |
+| TRAILER_22_WHEELER | 35,000 | 300 |
+
+- Distance = Σ over consecutive stops of haversine km × 1.2, rounded to integer km.
+- Full-truck estimate = distanceKm × per-km rate of the smallest type with payload ≥ weightKg (use TRAILER if heavier).
+- Suggested rate per kg = (distanceKm × per-km rate of the trip's truckType ÷ that type's default payload) × 0.6, in paisa, rounded to nearest 50 paisa; min = 0.8 × suggested, max = 1.2 × suggested.
+- Commission = round(freight × 500 / 10000); payout = freight − commission.

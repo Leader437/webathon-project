@@ -3,7 +3,7 @@
 _Last updated: 2026-12-06_
 
 ## Task
-Phase 1 complete and approved (2026-12-06), Q1–Q7 accepted with recommended defaults. Next: Phase 2 (scaffolding + Prisma schema).
+Deadline build (12:20 PKT). Laptop A: frontend on `feature/frontend`. Laptop B: backend on `feature/backend`. Interface: docs/API_CONTRACT.md. Scope and timeline: docs/PARALLEL_WORK.md.
 
 ## Files involved
 All files in `docs/`, root `README.md`, root `.gitignore`.
@@ -13,13 +13,13 @@ All files in `docs/`, root `README.md`, root `.gitignore`.
 - All 16 mandatory documents created.
 
 ## Pending
-- Q8 (webathon deadline) from the owner.
+- Frontend build (Laptop A), backend build (Laptop B), integration at 11:30, deploy 11:50–12:15.
 
 ## Issues
 - Nothing blocking. Neon `dev` database (or local Postgres) needed at Phase 2 step 2.8.
 
 ## Exact next action
-Apply the accepted defaults to ADRs/requirements (checklist 2.1), then scaffold `backend/` with the Nest CLI and `frontend/` with Vite (checklist 2.4–2.5), then write `backend/prisma/schema.prisma` from DATABASE_DESIGN.md.
+Laptop A: scaffold `frontend/` with Vite and build pages against mock data per API_CONTRACT.md. Laptop B: follow the prompt in PARALLEL_WORK.md.
 
 ## Session start procedure (for any new session/account)
 1. Read README.md, docs/PROJECT_STATUS.md, docs/IMPLEMENTATION_CHECKLIST.md, docs/CURRENT_TASK.md, docs/DEVELOPMENT_LOG.md, docs/KNOWN_ISSUES.md.

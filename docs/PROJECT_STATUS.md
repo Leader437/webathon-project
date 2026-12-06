@@ -4,7 +4,7 @@ _Last updated: 2026-12-06_
 
 | | |
 |---|---|
-| **Current phase** | Phase 1 complete (plan approved 2026-12-06) — Phase 2 next |
+| **Current phase** | Deadline build (12:20 PKT today): parallel frontend (Laptop A) + backend (Laptop B) — see PARALLEL_WORK.md |
 | **Overall progress** | 18 / 172 MVP checklist tasks = **10 %** (see IMPLEMENTATION_CHECKLIST) |
 | **Repository** | Local git initialised on `main`, remote `origin` = https://github.com/Leader437/webathon-project.git (planning docs pushed to `main`) |
 | **Deployments** | None |
@@ -14,11 +14,10 @@ _Last updated: 2026-12-06_
 - 2026-12-06 — Full planning documentation set created in `docs/` plus root README and `.gitignore`.
 
 ## Remaining work
-- Owner to give the webathon deadline (Q8). Q1–Q7 use the recommended defaults.
+- Deadline (Q8): **12:20 PKT, 2026-12-06**. MVP scope cut in PARALLEL_WORK.md overrides the full plan until then. Q1–Q7 use the recommended defaults.
 - Phases 2–9 per DEVELOPMENT_ROADMAP.
 
 ## Current blockers
-- Q8 (deadline) unknown — needed to cut scope.
 - Phase 2 will need a Neon project (owner's account) for the `dev` database branch, or a local PostgreSQL install.
 
 ## Application code status
