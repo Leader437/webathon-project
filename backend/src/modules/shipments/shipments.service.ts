@@ -275,6 +275,25 @@ export class ShipmentsService {
 
   /** Shipper cancels before pickup; releases reserved kg if it was ACCEPTED. */
   async cancel(id: string, shipper: AuthUser, reason?: string) {
+    await this.cancelAs(id, shipper.id, reason, (s) => {
+      if (s.shipperId !== shipper.id)
+        throw forbidden('This is not your shipment.');
+    });
+    return this.view(id, shipper);
+  }
+
+  /**
+   * Shared by the shipper and the admin panel: REQUESTED/ACCEPTED → CANCELLED,
+   * releasing reserved kg when it was accepted. `authorize` runs after the
+   * shipment is found and may throw.
+   */
+  async cancelAs(
+    id: string,
+    actorId: string,
+    reason: string | undefined,
+    authorize: (s: { shipperId: string }) => void = () => undefined,
+    after?: (tx: Tx) => Promise<unknown>,
+  ) {
     const s = await this.prisma.shipment.findUnique({
       where: { id },
       select: {
@@ -286,8 +305,7 @@ export class ShipmentsService {
       },
     });
     if (!s) throw notFound('Shipment');
-    if (s.shipperId !== shipper.id)
-      throw forbidden('This is not your shipment.');
+    authorize(s);
     if (s.status !== 'REQUESTED' && s.status !== 'ACCEPTED') {
       throw invalidState(
         'Only a requested or accepted shipment can be cancelled.',
@@ -299,7 +317,7 @@ export class ShipmentsService {
         id,
         [s.status],
         'CANCELLED',
-        shipper.id,
+        actorId,
         {
           closedAt: new Date(),
           otpCode: null,
@@ -312,11 +330,9 @@ export class ShipmentsService {
           UPDATE trips SET booked_kg = booked_kg - ${s.weightKg}, updated_at = now()
            WHERE id = ${s.tripId}::uuid AND status IN ('OPEN', 'IN_PROGRESS')`;
       }
+      if (after) await after(tx);
     });
-    return this.view(id, shipper);
   }
-
-  // ───────────────────────── helpers ─────────────────────────
 
   async loadForCarrier(id: string, carrier: AuthUser) {
     const s = await this.prisma.shipment.findUnique({

@@ -14,7 +14,7 @@ import { useLogout, useMe } from '@/features/auth/api'
 import { useCarrierDashboard } from '@/features/dashboard/api'
 import { Brand } from '@/components/domain/Brand'
 import { ListSkeleton } from '@/components/ui/States'
-import type { Role } from '@/types/api'
+import type { AppRole } from '@/types/api'
 
 interface NavItem {
   to: string
@@ -24,7 +24,7 @@ interface NavItem {
   badge?: 'requests'
 }
 
-const NAV: Record<Role, NavItem[]> = {
+const NAV: Record<AppRole, NavItem[]> = {
   CARRIER: [
     { to: '/app', label: 'Home', icon: Home, end: true },
     { to: '/app/my-trips', label: 'Trips', icon: RouteIcon },
@@ -54,7 +54,7 @@ export function AppShell() {
   const { data: user } = useMe()
   const logout = useLogout()
   const navigate = useNavigate()
-  if (!user) return null
+  if (!user || user.role === 'ADMIN') return null
   const items = NAV[user.role]
 
   const onLogout = () =>

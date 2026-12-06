@@ -25,6 +25,9 @@ Backend variables are validated at startup; the process exits with a clear messa
 | `ENABLE_SWAGGER` | – | No | `true` | Serve `/api/docs` (default off in production) |
 | `LOG_LEVEL` | – | No | `info` | `error` \| `warn` \| `info` \| `debug` |
 | `SEED_DEMO_DATA` | – | No | `false` | When `true`, `prisma db seed` also inserts demo users/trucks/trips |
+| `ADMIN_PHONE` | – | No (seed only) | – | When set with `ADMIN_PASSWORD`, `prisma db seed` creates the admin-panel account. Never overwrites an existing account; fails if the number belongs to a shipper/carrier |
+| `ADMIN_PASSWORD` | ✅ secret | No (seed only) | – | 12–72 chars with a letter and a digit. Pass it on the command line for one seed run; do not store it in Render |
+| `ADMIN_NAME` | – | No (seed only) | `WapsiLoad Admin` | Display name of the admin account |
 
 ## Frontend (`frontend/.env`, Vercel)
 

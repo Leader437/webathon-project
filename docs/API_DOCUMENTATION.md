@@ -169,14 +169,25 @@ Public endpoint is rate-limited (60/min/IP) and sets `X-Robots-Tag: noindex`.
 
 ---
 
-## 14. Admin (optional — OPT-1, only if approved)
+## 14. Admin panel (built — OPT-1)
+
+Full request/response shapes: [API_CONTRACT.md §5](API_CONTRACT.md#5-admin-panel-apiadmin-role-admin). All routes need an ADMIN session; every action takes a `reason` and is written to the `admin_actions` audit log.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/admin/stats` | Admin | Users by role, trips, shipments by status, total kg moved, commission recorded |
-| GET | `/admin/users` | Admin | Paged list with search |
-| PATCH | `/admin/users/:id` | Admin | `{ isActive }` suspend/restore |
-| PATCH | `/admin/trucks/:id/verify` | Admin | `{ isVerified }` |
+| GET | `/admin/overview?days=7\|30\|90` | Admin | KPIs (delivered value, commission, deliveries, new users vs previous period), all-time totals, daily series, goods/truck mix, top lanes and carriers, items needing attention, recent admin actions |
+| GET | `/admin/users` | Admin | Paged list; `q`, `role`, `status` |
+| GET | `/admin/users/:id` | Admin | Account, stats, recent trips/shipments, admin history |
+| PATCH | `/admin/users/:id/status` | Admin | `{ isActive, reason }` suspend / reactivate |
+| GET | `/admin/trips` · `/admin/trips/:id` | Admin | Paged list (`q`, `status`); detail with shipments and check-ins |
+| POST | `/admin/trips/:id/cancel` | Admin | `{ reason }` cancel a trip, releasing its bookings |
+| GET | `/admin/shipments` · `/admin/shipments/:id` | Admin | Paged list (`q`, `status`, `otpLocked`); detail with history and proof info |
+| POST | `/admin/shipments/:id/cancel` | Admin | `{ reason }` cancel a requested/accepted shipment |
+| POST | `/admin/shipments/:id/otp/reset` | Admin | `{ reason }` issue a new delivery code to the shipper (unlocks a locked delivery) |
+| GET | `/admin/shipments/:id/proof` | Admin | Delivery photo |
+| GET | `/admin/audit` | Admin | Paged audit log; `targetType` |
+
+Truck verification from the original OPT-1 idea is not built: there is no trucks table (PARALLEL_WORK.md).
 
 ---
 

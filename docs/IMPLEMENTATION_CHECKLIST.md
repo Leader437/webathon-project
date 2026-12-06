@@ -252,7 +252,7 @@ Tests (module level)
 
 ## 10. Optional improvements (only after MVP, with approval)
 
-- [ ] OPT-1 Admin console (stats, suspend user, verify truck)
+- [x] OPT-1 Admin console: overview analytics, users (suspend/reactivate), trips (cancel), shipments (cancel, reset delivery code), audit log. Truck verification not built (no trucks table).
 - [ ] OPT-2 Segment-aware capacity
 - [ ] OPT-3 Leaflet map on tracking page
 - [ ] OPT-4 Urdu UI toggle

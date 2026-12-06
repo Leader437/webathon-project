@@ -1,6 +1,6 @@
 # Backend Log (Laptop B)
 
-_Last updated: 2026-12-06 · MVP on `main`; post-MVP additions on `feature/backend-improvements`_
+_Last updated: 2026-12-06 · MVP and post-MVP additions on `main`; admin panel on `feature/admin-panel`_
 
 Per [PARALLEL_WORK.md](PARALLEL_WORK.md) this is the only shared-folder doc the backend laptop writes. Items marked **→ shared docs** should be copied into the owning doc by Laptop A at integration.
 
@@ -13,8 +13,8 @@ Per [PARALLEL_WORK.md](PARALLEL_WORK.md) this is the only shared-folder doc the 
 | `npm run typecheck` | clean |
 | `npm run lint` (ESLint + Prettier) | clean |
 | `npm run build` | OK → `dist/main.js` |
-| `npm test` (unit) | 6 / 6 pass (MVP); 22 / 22 on the improvements branch |
-| `npm run test:e2e` (local Postgres only) | 13 / 13 pass (MVP), incl. concurrent-accept overbooking test; 20 / 20 on the improvements branch |
+| `npm test` (unit) | 6 / 6 pass (MVP); 22 / 22 with the post-MVP additions and the admin panel |
+| `npm run test:e2e` (local Postgres only) | 13 / 13 pass (MVP), incl. concurrent-accept overbooking test; 20 / 20 with the post-MVP additions; 28 / 28 with the admin panel |
 | Manual curl run on Neon: register → login → post trip → search → request → accept → pickup → start → check-in → deliver → tracking → dashboards | all expected status codes, no 5xx |
 | Login rate limit | 11th bad login within a minute → 429 |
 
@@ -41,7 +41,7 @@ npm run test:e2e
 
 ## Modules (`backend/src/modules`)
 
-auth · users · cities · pricing · trips · search · shipments · delivery · tracking (check-ins + public tracking) · dashboard · health. Cross-cutting code in `src/common` (guards, decorators, error filter, mappers, utils) and `src/config` (validated env, pricing constants).
+auth · users · cities · pricing · trips · search · shipments · delivery · tracking (check-ins + public tracking) · dashboard · admin · health. Cross-cutting code in `src/common` (guards, decorators, error filter, mappers, utils) and `src/config` (validated env, pricing constants).
 
 Request pipeline: helmet → cookie-parser → CORS (explicit origins, credentials) → Throttler (120/min; auth 10/min; deliver 20/min) → CSRF header guard (`X-Requested-With: wapsiload` on mutations) → JWT cookie guard (`@Public()` opt-out) → Roles guard → ValidationPipe (whitelist, forbidNonWhitelisted) → controller → service → Prisma. Errors → `AllExceptionsFilter` (contract envelope, no stack traces).
 
@@ -65,6 +65,7 @@ See `backend/.env.example`. Changes vs the planned table:
 | `ENABLE_SWAGGER` | Optional. Default `true` outside production, `false` in production. |
 | `AUTH_RATE_LIMIT` | **New**, optional. Register/login attempts per minute per client (default 10; Render sets 60). |
 | `DEMO_PASSWORD` | **New**, optional, seed only. |
+| `ADMIN_PHONE`, `ADMIN_PASSWORD`, `ADMIN_NAME` | **New**, optional, seed only: create the admin-panel account. Pass on the command line for one run; never store in Render. |
 
 ## Render (→ shared docs: CICD_ARCHITECTURE.md §6, DEPLOYMENT_GUIDE.md)
 
@@ -97,11 +98,11 @@ Build: `npm ci --include=dev && npx prisma generate && npm run build && npx pris
 
 ## Not done (cut by PARALLEL_WORK.md)
 
-Refresh-token rotation, trucks table and screens, ratings and public profiles, admin, geolocation check-in, OTP regeneration, shipment events endpoint, Swagger, pagination.
+Refresh-token rotation, trucks table and screens, ratings and public profiles, geolocation check-in, OTP regeneration, shipment events endpoint, Swagger, pagination. (Several of these were built later: see the two sections below.)
 
-## Post-MVP additions (branch `feature/backend-improvements`)
+## Post-MVP additions (merged to `main`)
 
-All additive, so no existing response shape changed (contract §4). Not on `main` / Render until merged.
+All additive, so no existing response shape changed (contract §4).
 
 | Item | What |
 |---|---|
@@ -118,7 +119,24 @@ All additive, so no existing response shape changed (contract §4). Not on `main
 
 **Migration** `20261206065001_user_password_changed_at`: one nullable `ADD COLUMN`; backward-compatible, applied automatically by the Render build on merge.
 
-Still not built (need a contract change and frontend work): refresh-token rotation, trucks table, ratings, pagination, admin.
+Still not built (need a contract change and frontend work): refresh-token rotation, trucks table, ratings, pagination of the marketplace lists (admin lists are paginated).
+
+## Admin panel (branch `feature/admin-panel`)
+
+Master admin panel for running the business; contract §5. Backend module `src/modules/admin` + frontend `frontend/src/features/admin` (route `/admin`).
+
+| Item | What |
+|---|---|
+| Access | Class-level `@Roles('ADMIN')` on `/api/admin/*`. Sign-up still only allows SHIPPER/CARRIER; admins come from the seed (`ADMIN_PHONE`/`ADMIN_PASSWORD`, never overwrites an existing account). |
+| Overview | `GET /admin/overview?days=7\|30\|90`: delivered value, commission, payouts, deliveries, new requests/users vs the previous period; all-time totals; zero-filled daily series in Karachi days (raw SQL `date` buckets); goods and truck mix; top 5 lanes and carriers; attention counts (locked delivery codes, requests waiting > 48 h, open trips past departure); recent actions. ~20 queries in parallel. |
+| Lists | Users, trips, shipments, audit: `page`/`pageSize` (≤ 100), free-text `q` (mobile numbers match as typed `0300…`), status/role filters. |
+| Actions | Suspend/reactivate user (not self, not admins; takes effect on the next request because the JWT guard checks `is_active`), cancel trip, cancel shipment, reset delivery code (new code goes to the shipper only). Each needs a reason and writes `admin_actions` **in the same transaction**. Trip and shipment cancels reuse the carrier/shipper code paths (`TripsService.cancelAs`, `ShipmentsService.cancelAs`) so the integrity rules are identical. |
+| Privacy | Admin responses include phones, unmasked plates and addresses, but never delivery codes or password hashes. |
+| Migration | `20261206120000_admin_actions`: one new table, additive. Checked with `prisma migrate diff` (no drift). |
+| Tests | 8 new e2e tests: access control, overview numbers and series, list filters + phone search, suspend/reactivate (session revoked, login blocked, 409 on repeat, 403 on self), admin trip cancel (kg released, events by admin), OTP reset (code hidden from admin, shipper sees a new one), shipment cancel, audit ordering and filters. |
+| Frontend | Night sidebar + paper canvas from the landing palette; layout modelled on the Governex control panel (KPI tiles with count-up, hero card, segmented range control, cards with soft shadows). Charts are hand-drawn SVG (no chart library added). Filters live in the URL so alert cards link straight into filtered lists. Verified in the browser against a local database. |
+
+**To use it on Render:** after merging, Render applies the migration on deploy. Then create the admin once from your machine against Neon: `ADMIN_PHONE=… ADMIN_PASSWORD=… npx prisma db seed` (see backend/README.md).
 
 ## Exact next task (→ shared docs: CURRENT_TASK.md)
 

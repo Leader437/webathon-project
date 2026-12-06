@@ -29,7 +29,10 @@ export function LoginPage() {
 
   const onSubmit = handleSubmit((values) =>
     login.mutate(values, {
-      onSuccess: () => navigate(next && next.startsWith('/app') ? next : '/app', { replace: true }),
+      onSuccess: (res) => {
+        const home = res.user.role === 'ADMIN' ? '/admin' : '/app'
+        navigate(next && next.startsWith(home) ? next : home, { replace: true })
+      },
     }),
   )
 

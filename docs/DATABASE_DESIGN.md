@@ -25,6 +25,7 @@ PostgreSQL 16 on Neon. ORM: **Prisma** (ADR-002). All tables use `snake_case` na
 | `trip_check_ins` | Location check-ins posted by the carrier |
 | `delivery_proofs` | Proof-of-delivery photo (1:1 with a delivered shipment) |
 | `ratings` | Two-way ratings after delivery |
+| `admin_actions` | Append-only audit log of admin-panel actions (built with the admin panel) |
 
 `trip_stops` is the only junction-style table (many-to-many between trips and cities, with an ordering payload).
 
@@ -298,6 +299,9 @@ FK trip_id → trips ON DELETE CASCADE; FK city_id → cities; FK created_by_id 
 
 ### delivery_proofs
 FK shipment_id → shipments ON DELETE CASCADE, **UNIQUE** (one proof per shipment). `photo bytea NOT NULL`, `mime_type` CHECK in (`image/jpeg`,`image/png`,`image/webp`), `size_bytes` CHECK 1–1048576. Photo is never selected in list queries (explicit `select`).
+
+### admin_actions
+Added by migration `20261206120000_admin_actions` (additive). `id uuid PK`, `admin_id` FK → users ON DELETE SET NULL, `action varchar(40)` (USER_SUSPENDED, USER_REACTIVATED, TRIP_CANCELLED, SHIPMENT_CANCELLED, SHIPMENT_OTP_RESET), `target_type varchar(20)` CHECK in (`USER`,`TRIP`,`SHIPMENT`), `target_id uuid`, `reason varchar(300)`, `created_at timestamptz`. Index(created_at DESC), Index(target_type, target_id). Append-only: written in the same transaction as the change it records; no update/delete endpoints.
 
 ### ratings
 FK shipment_id → shipments ON DELETE CASCADE; FK rater_id, ratee_id → users. `stars smallint CHECK 1–5`, `comment varchar(500)`. **UNIQUE(shipment_id, rater_id)**, CHECK rater_id <> ratee_id. Index(ratee_id, created_at DESC).

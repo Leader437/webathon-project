@@ -116,5 +116,40 @@ export const router = createBrowserRouter([
       },
     ],
   },
+  {
+    path: '/admin',
+    element: <RequireAuth role="ADMIN" />,
+    errorElement: <RouteError />,
+    children: [
+      {
+        element: page(() => import('@/features/admin/AdminLayout'), 'AdminLayout'),
+        children: [
+          {
+            index: true,
+            element: page(() => import('@/features/admin/OverviewPage'), 'OverviewPage'),
+          },
+          { path: 'users', element: page(() => import('@/features/admin/ListPages'), 'UsersPage') },
+          {
+            path: 'users/:id',
+            element: page(() => import('@/features/admin/DetailPages'), 'UserDetailPage'),
+          },
+          { path: 'trips', element: page(() => import('@/features/admin/ListPages'), 'TripsPage') },
+          {
+            path: 'trips/:id',
+            element: page(() => import('@/features/admin/DetailPages'), 'TripDetailPage'),
+          },
+          {
+            path: 'shipments',
+            element: page(() => import('@/features/admin/ListPages'), 'ShipmentsPage'),
+          },
+          {
+            path: 'shipments/:id',
+            element: page(() => import('@/features/admin/DetailPages'), 'ShipmentDetailPage'),
+          },
+          { path: 'audit', element: page(() => import('@/features/admin/ListPages'), 'AuditPage') },
+        ],
+      },
+    ],
+  },
   { path: '*', element: <NotFoundPage /> },
 ])

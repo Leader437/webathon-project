@@ -180,6 +180,16 @@ export class DeliveryService {
     return this.proof({ shipmentId: id });
   }
 
+  /** Admin panel: any shipment's delivery photo. */
+  async proofForAdmin(id: string) {
+    const s = await this.prisma.shipment.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!s) throw notFound('Shipment');
+    return this.proof({ shipmentId: id });
+  }
+
   async proofByToken(token: string) {
     const s = await this.prisma.shipment.findUnique({
       where: { trackingToken: token },

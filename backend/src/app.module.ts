@@ -5,6 +5,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { CsrfHeaderGuard } from './common/guards/csrf.guard';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CitiesModule } from './modules/cities/cities.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
@@ -34,6 +35,7 @@ import { PrismaModule } from './prisma/prisma.module';
     DeliveryModule,
     TrackingModule,
     DashboardModule,
+    AdminModule,
   ],
   providers: [
     // Guard order matters: rate limit → CSRF header → authentication → role.

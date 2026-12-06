@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
@@ -68,7 +69,7 @@ describe('WapsiLoad API (e2e)', () => {
     http = request(app.getHttpServer());
 
     await prisma.$executeRawUnsafe(
-      'TRUNCATE delivery_proofs, shipment_events, trip_check_ins, shipments, trip_stops, trips, users, cities RESTART IDENTITY CASCADE',
+      'TRUNCATE admin_actions, delivery_proofs, shipment_events, trip_check_ins, shipments, trip_stops, trips, users, cities RESTART IDENTITY CASCADE',
     );
     for (const [name, lat, lng] of [
       ['Lahore', 31.5204, 74.3587],
@@ -720,6 +721,260 @@ describe('WapsiLoad API (e2e)', () => {
       expect(res.body.requestId).toBe('test-req-12345');
       const gen = await http.get('/api/health');
       expect(gen.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+    });
+  });
+
+  describe('admin panel', () => {
+    let admin: request.Agent;
+    let adminId: string;
+
+    async function bookAccepted(weightKg = 200) {
+      const carrier = await register('CARRIER');
+      const shipper = await register('SHIPPER');
+      const trip = await postTrip(carrier, 2000);
+      const req = await shipper
+        .post('/api/shipments')
+        .set(CSRF)
+        .send(shipmentBody(trip.id, weightKg))
+        .expect(201);
+      await carrier
+        .post(`/api/shipments/${req.body.id}/accept`)
+        .set(CSRF)
+        .expect(200);
+      return { carrier, shipper, trip, shipmentId: req.body.id as string };
+    }
+
+    beforeAll(async () => {
+      const u = await prisma.user.create({
+        data: {
+          role: 'ADMIN',
+          fullName: 'Ops Admin',
+          phone: '+923458888888',
+          passwordHash: await bcrypt.hash('admin-pass-1234', 4),
+        },
+      });
+      adminId = u.id;
+      admin = request.agent(app.getHttpServer());
+      const res = await admin
+        .post('/api/auth/login')
+        .set(CSRF)
+        .send({ phone: '03458888888', password: 'admin-pass-1234' })
+        .expect(200);
+      expect(res.body.user.role).toBe('ADMIN');
+    });
+
+    it('is closed to anonymous users and to shippers/carriers', async () => {
+      await http.get('/api/admin/overview').expect(401);
+      const shipper = await register('SHIPPER');
+      const res = await shipper.get('/api/admin/users').expect(403);
+      expect(res.body.code).toBe('FORBIDDEN');
+      const carrier = await register('CARRIER');
+      await carrier.get('/api/admin/overview').expect(403);
+    });
+
+    it('overview reports totals, pipeline money and a zero-filled daily series', async () => {
+      await bookAccepted(300);
+      const res = await admin.get('/api/admin/overview?days=7').expect(200);
+      expect(res.body.range.days).toBe(7);
+      expect(res.body.series).toHaveLength(7);
+      expect(res.body.series[6].date).toBe(todayKarachi());
+      expect(res.body.series[6].newShipments).toBeGreaterThanOrEqual(1);
+      expect(res.body.totals.shipments.ACCEPTED).toBeGreaterThanOrEqual(1);
+      expect(res.body.totals.pipelinePaisa).toBeGreaterThan(0);
+      expect(res.body.totals.users.admins).toBe(1);
+      expect(res.body.capacity.liveBookedKg).toBeGreaterThanOrEqual(300);
+      expect(res.body.topRoutes[0]).toMatchObject({
+        from: 'Multan',
+        to: 'Karachi',
+      });
+      expect(res.body.attention).toEqual({
+        otpLocked: expect.any(Number),
+        staleRequests: expect.any(Number),
+        overdueTrips: expect.any(Number),
+      });
+      await admin.get('/api/admin/overview?days=5').expect(400);
+    });
+
+    it('lists users with role filter, phone search and pagination', async () => {
+      const res = await admin
+        .get('/api/admin/users?role=CARRIER&pageSize=2')
+        .expect(200);
+      expect(res.body.pageSize).toBe(2);
+      expect(res.body.items.length).toBeLessThanOrEqual(2);
+      expect(res.body.total).toBeGreaterThanOrEqual(2);
+      expect(
+        res.body.items.every((u: { role: string }) => u.role === 'CARRIER'),
+      ).toBe(true);
+      const byPhone = await admin
+        .get('/api/admin/users?q=0345%208888888')
+        .expect(200);
+      expect(byPhone.body.items.map((u: { id: string }) => u.id)).toEqual([
+        adminId,
+      ]);
+      expect(byPhone.body.items[0]).not.toHaveProperty('passwordHash');
+    });
+
+    it('suspends and reactivates a user, revoking access immediately, with audit', async () => {
+      const phone = `0300${phoneSeq++}`;
+      const shipper = request.agent(app.getHttpServer());
+      const reg = await shipper
+        .post('/api/auth/register')
+        .set(CSRF)
+        .send({
+          fullName: 'To Suspend',
+          phone,
+          password: 'pass1234',
+          role: 'SHIPPER',
+        })
+        .expect(201);
+      const id = reg.body.user.id as string;
+
+      await admin
+        .patch(`/api/admin/users/${id}/status`)
+        .set(CSRF)
+        .send({ isActive: false })
+        .expect(400);
+      const off = await admin
+        .patch(`/api/admin/users/${id}/status`)
+        .set(CSRF)
+        .send({ isActive: false, reason: 'Fake bookings' })
+        .expect(200);
+      expect(off.body.isActive).toBe(false);
+      expect(off.body.actions[0]).toMatchObject({
+        action: 'USER_SUSPENDED',
+        reason: 'Fake bookings',
+        targetLabel: 'To Suspend',
+        admin: { id: adminId },
+      });
+      await shipper.get('/api/auth/me').expect(401);
+      await http
+        .post('/api/auth/login')
+        .set(CSRF)
+        .send({ phone, password: 'pass1234' })
+        .expect(401);
+      await admin
+        .patch(`/api/admin/users/${id}/status`)
+        .set(CSRF)
+        .send({ isActive: false, reason: 'again' })
+        .expect(409);
+
+      await admin
+        .patch(`/api/admin/users/${id}/status`)
+        .set(CSRF)
+        .send({ isActive: true, reason: 'Verified by phone' })
+        .expect(200);
+      await http
+        .post('/api/auth/login')
+        .set(CSRF)
+        .send({ phone, password: 'pass1234' })
+        .expect(200);
+
+      await admin
+        .patch(`/api/admin/users/${adminId}/status`)
+        .set(CSRF)
+        .send({ isActive: false, reason: 'self' })
+        .expect(403);
+    });
+
+    it('cancels a trip as admin: accepted shipments cancelled, kg released, audited', async () => {
+      const { trip, shipmentId } = await bookAccepted(250);
+      const list = await admin
+        .get('/api/admin/trips?status=OPEN&q=les-1234')
+        .expect(200);
+      expect(
+        list.body.items.some((t: { id: string }) => t.id === trip.id),
+      ).toBe(true);
+      const res = await admin
+        .post(`/api/admin/trips/${trip.id}/cancel`)
+        .set(CSRF)
+        .send({ reason: 'Truck failed inspection' })
+        .expect(200);
+      expect(res.body.status).toBe('CANCELLED');
+      expect(res.body.bookedKg).toBe(0);
+      expect(res.body.shipments[0]).toMatchObject({
+        id: shipmentId,
+        status: 'CANCELLED',
+      });
+      expect(res.body.actions[0].targetLabel).toBe(
+        'LES-1234 · Lahore → Karachi',
+      );
+      const ev = await admin
+        .get(`/api/admin/shipments/${shipmentId}`)
+        .expect(200);
+      expect(ev.body.events.at(-1)).toMatchObject({
+        toStatus: 'CANCELLED',
+        actor: { id: adminId, role: 'ADMIN' },
+      });
+      await admin
+        .post(`/api/admin/trips/${trip.id}/cancel`)
+        .set(CSRF)
+        .send({ reason: 'again' })
+        .expect(409);
+    });
+
+    it('resets a locked delivery code without revealing it; shipper sees the new one', async () => {
+      const { carrier, shipper, shipmentId } = await bookAccepted(100);
+      await carrier
+        .post(`/api/shipments/${shipmentId}/pickup`)
+        .set(CSRF)
+        .expect(200);
+      const before = await shipper
+        .get(`/api/shipments/${shipmentId}`)
+        .expect(200);
+      await prisma.shipment.update({
+        where: { id: shipmentId },
+        data: { otpFailedAttempts: 5 },
+      });
+      const locked = await admin
+        .get('/api/admin/shipments?otpLocked=true')
+        .expect(200);
+      expect(locked.body.items.map((s: { id: string }) => s.id)).toContain(
+        shipmentId,
+      );
+
+      const res = await admin
+        .post(`/api/admin/shipments/${shipmentId}/otp/reset`)
+        .set(CSRF)
+        .send({ reason: 'Receiver mistyped code' })
+        .expect(200);
+      expect(res.body.otpLocked).toBe(false);
+      expect(res.body).not.toHaveProperty('otpCode');
+      expect(JSON.stringify(res.body)).not.toContain(before.body.otpCode);
+      const after = await shipper
+        .get(`/api/shipments/${shipmentId}`)
+        .expect(200);
+      expect(after.body.otpCode).toMatch(/^\d{6}$/);
+      expect(after.body.otpCode).not.toBe(before.body.otpCode);
+    });
+
+    it('cancels an accepted shipment and releases its kg', async () => {
+      const { trip, shipmentId } = await bookAccepted(400);
+      const res = await admin
+        .post(`/api/admin/shipments/${shipmentId}/cancel`)
+        .set(CSRF)
+        .send({ reason: 'Prohibited goods' })
+        .expect(200);
+      expect(res.body.status).toBe('CANCELLED');
+      expect(res.body.statusReason).toContain('Prohibited goods');
+      const t = await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } });
+      expect(t.bookedKg).toBe(0);
+      await admin.get(`/api/admin/shipments/${shipmentId}/proof`).expect(404);
+    });
+
+    it('audit log lists every action newest first and filters by target type', async () => {
+      const all = await admin.get('/api/admin/audit').expect(200);
+      expect(all.body.items.map((a: { action: string }) => a.action)).toEqual([
+        'SHIPMENT_CANCELLED',
+        'SHIPMENT_OTP_RESET',
+        'TRIP_CANCELLED',
+        'USER_REACTIVATED',
+        'USER_SUSPENDED',
+      ]);
+      const trips = await admin
+        .get('/api/admin/audit?targetType=TRIP')
+        .expect(200);
+      expect(trips.body.total).toBe(1);
+      await admin.get('/api/admin/users/not-a-uuid').expect(400);
     });
   });
 });

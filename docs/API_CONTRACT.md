@@ -303,3 +303,77 @@ Added after the deadline build. **Nothing above changed shape**; these are new e
 
 ### API docs
 Interactive Swagger UI at `/api/docs` (JSON at `/api/docs-json`), on by default outside production; set `ENABLE_SWAGGER=true` to enable it in production.
+
+## 5. Admin panel (`/api/admin/*`, role ADMIN)
+
+Master admin panel for running the business. Additive: no existing shape changed. Every route requires an ADMIN session (401 when logged out, 403 for shippers/carriers). Registration can never create an admin; admin accounts come from the seed (`ADMIN_PHONE`, `ADMIN_PASSWORD`, see ENVIRONMENT_VARIABLES.md). An admin's `/auth/me` returns `role: "ADMIN"`; the frontend sends admins to `/admin` instead of `/app`.
+
+Admins see full, unmasked data (phones, plates, addresses) **except** delivery codes and password hashes, which are never returned.
+
+### Lists
+All lists take `page` (1-based, default 1), `pageSize` (1–100, default 20) and optional `q` (free text, 1–60 chars) and return `Page<T> = { items: T[], total: number, page: number, pageSize: number }`, newest first. `q` also matches mobile numbers typed as `0300 1234567`.
+
+| Method | Path | Filters | Item |
+|---|---|---|---|
+| GET | `/admin/users` | `role` SHIPPER\|CARRIER\|ADMIN, `status` active\|suspended; `q` = name, business, email, mobile | `AdminUser` |
+| GET | `/admin/trips` | `status` TripStatus; `q` = plate, carrier name/business/mobile, any stop city | `AdminTrip` |
+| GET | `/admin/shipments` | `status` ShipmentStatus, `otpLocked` true\|false; `q` = reference, receiver, shipper, carrier, plate, mobile | `AdminShipment` |
+| GET | `/admin/audit` | `targetType` USER\|TRIP\|SHIPMENT | `AdminAction` |
+
+### Detail and dashboard
+| Method | Path | 2xx response |
+|---|---|---|
+| GET | `/admin/overview?days=7\|30\|90` (default 30) | `AdminOverview` (below) |
+| GET | `/admin/users/:id` | `AdminUser & { stats: { tripsByStatus, shipmentsByStatus, earnedPaisa, spentPaisa }, recentTrips: AdminTrip[] (5), recentShipments: AdminShipment[] (5), actions: AdminAction[] }` |
+| GET | `/admin/trips/:id` | `AdminTrip & { checkIns: { id, city, note, createdAt }[], shipments: AdminShipment[], actions: AdminAction[] }` |
+| GET | `/admin/shipments/:id` | `AdminShipment & { goodsDescription, pickupAddress, dropAddress, receiverName, receiverPhone, notes, statusReason, distanceKm, ratePerKgPaisa, commissionBps, fullTruckEstimatePaisa, trackingToken, acceptedAt, pickedUpAt, inTransitAt, closedAt, proof: { uploadedAt, sizeBytes, mimeType } \| null, events: { fromStatus, toStatus, note, createdAt, actor: { id, fullName, role } \| null }[], actions: AdminAction[] }` |
+| GET | `/admin/shipments/:id/proof` | image bytes (404 when there is no photo) |
+
+### Actions
+Every action requires `{ reason: string }` (3–300 chars), writes one `admin_actions` row in the same transaction, and returns the refreshed detail object.
+
+| Method | Path | Request | Effect / errors |
+|---|---|---|---|
+| PATCH | `/admin/users/:id/status` | `{ isActive: boolean, reason }` | Suspend or reactivate. A suspended user's next request returns 401 and login fails with `INVALID_CREDENTIALS`. 403 for your own account or another admin; 409 `INVALID_STATE` if already in that state. |
+| POST | `/admin/trips/:id/cancel` | `{ reason }` | Same rules as the carrier's cancel: pending requests → EXPIRED, accepted → CANCELLED, `bookedKg` → 0. 409 if goods were already picked up or the trip is closed. |
+| POST | `/admin/shipments/:id/cancel` | `{ reason }` | REQUESTED/ACCEPTED → CANCELLED; accepted kg released. `statusReason` = "Cancelled by WapsiLoad support: …". 409 otherwise. |
+| POST | `/admin/shipments/:id/otp/reset` | `{ reason }` | New delivery code, failed attempts → 0 (unlocks `OTP_LOCKED`). The shipper sees the new code; the admin never does. 409 unless ACCEPTED/PICKED_UP/IN_TRANSIT. |
+
+### Shapes
+```ts
+type Party = { id: string; fullName: string; phone: string; businessName: string | null; isActive: boolean }
+type CityRef = { id: number; name: string }
+
+type AdminUser = { id; role: Role; fullName; phone; email: string | null; businessName: string | null;
+  homeCity: CityRef | null; isActive: boolean; createdAt: string; tripsCount: number; shipmentsCount: number }
+
+type AdminTrip = { id; status: TripStatus; truckType; truckRegNo /* unmasked */; departureDate: 'YYYY-MM-DD';
+  capacityKg; bookedKg; ratePerKgPaisa; driverName; driverPhone; cancelReason; route: CityRef[];
+  carrier: Party; shipmentsCount; createdAt; startedAt; completedAt; cancelledAt }
+
+type AdminShipment = { id; referenceCode; status: ShipmentStatus; weightKg; goodsCategory; freightPaisa;
+  commissionPaisa; carrierPayoutPaisa; otpFailedAttempts; otpLocked: boolean; pickupCity: CityRef;
+  dropCity: CityRef; shipper: Party; carrier: Party; tripId; truckRegNo; departureDate; createdAt; deliveredAt }
+
+type AdminAction = { id; action: 'USER_SUSPENDED' | 'USER_REACTIVATED' | 'TRIP_CANCELLED' | 'SHIPMENT_CANCELLED' | 'SHIPMENT_OTP_RESET';
+  targetType: 'USER' | 'TRIP' | 'SHIPMENT'; targetId: string; targetLabel: string | null /* name, "PLATE · A → B" or reference */;
+  reason: string | null; createdAt: string; admin: { id; fullName } | null }
+
+type AdminOverview = {
+  range: { days: 7 | 30 | 90; from: 'YYYY-MM-DD'; to: 'YYYY-MM-DD' }            // Asia/Karachi calendar days
+  kpis: { gmvPaisa; commissionPaisa; carrierPayoutPaisa; deliveredShipments; deliveredKg;   // delivered in range
+          newShipments; newUsers;                                                     // created in range
+          previous: { gmvPaisa; commissionPaisa; deliveredShipments; newShipments; newUsers } } // the range before
+  totals: { users: { total; shippers; carriers; admins; suspended };
+            trips: Record<TripStatus | 'total', number>; shipments: Record<ShipmentStatus | 'total', number>;
+            allTimeGmvPaisa; allTimeCommissionPaisa; pipelinePaisa /* freight of ACCEPTED/PICKED_UP/IN_TRANSIT */ }
+  capacity: { liveCapacityKg; liveBookedKg }                                          // OPEN + IN_PROGRESS trips
+  series: { date; newShipments; delivered; gmvPaisa; commissionPaisa; newUsers }[]   // one per day, zero-filled
+  goodsMix: { category; shipments; weightKg }[]     // excludes rejected/cancelled/expired
+  truckMix: { truckType; trips }[]                  // excludes cancelled trips
+  topRoutes: { from; to; shipments; weightKg; gmvPaisa }[]          // top 5 pickup → drop lanes
+  topCarriers: { id; fullName; businessName; delivered; payoutPaisa }[] // top 5 by payout
+  attention: { otpLocked; staleRequests /* REQUESTED > 48 h */; overdueTrips /* OPEN past departure */ }
+  recentActions: AdminAction[]                      // latest 6
+}
+```

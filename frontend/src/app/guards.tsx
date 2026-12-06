@@ -43,7 +43,11 @@ export function RequireAuth({ role, children }: { role?: Role; children?: ReactN
     const next = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`/login?next=${next}`} replace />
   }
-  if (role && user.role !== role) return <Navigate to="/app" replace />
+  if (role && user.role !== role)
+    return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/app'} replace />
+  // Admins have no marketplace workspace; /app sends them to the admin panel.
+  if (!role && user.role === 'ADMIN' && location.pathname.startsWith('/app'))
+    return <Navigate to="/admin" replace />
   return children ?? <Outlet />
 }
 
@@ -51,6 +55,6 @@ export function RequireAuth({ role, children }: { role?: Role; children?: ReactN
 export function RedirectIfAuthed({ children }: { children: ReactNode }) {
   const { data: user, isPending } = useMe()
   if (isPending) return <BootScreen />
-  if (user) return <Navigate to="/app" replace />
+  if (user) return <Navigate to={user.role === 'ADMIN' ? '/admin' : '/app'} replace />
   return children
 }

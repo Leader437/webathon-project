@@ -143,6 +143,22 @@ export class TripsService {
   /** Cancel before any pickup: REQUESTED → EXPIRED, ACCEPTED → CANCELLED (kg released). */
   async cancel(id: string, carrier: AuthUser, reason: string) {
     await this.assertOwner(id, carrier);
+    await this.cancelAs(id, carrier.id, reason, 'carrier');
+    return this.get(id, carrier);
+  }
+
+  /**
+   * Shared by the carrier and the admin panel: cancels an OPEN/IN_PROGRESS trip
+   * unless goods were already picked up, expiring pending requests and cancelling
+   * accepted ones. All in one transaction.
+   */
+  async cancelAs(
+    id: string,
+    actorId: string,
+    reason: string,
+    by: 'carrier' | 'admin',
+    after?: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  ) {
     await this.prisma.$transaction(async (tx) => {
       const moved = await tx.shipment.count({
         where: {
@@ -167,14 +183,14 @@ export class TripsService {
         throw invalidState('This trip is already completed or cancelled.');
       const closed = {
         closedAt: new Date(),
-        statusReason: `Trip cancelled by carrier: ${reason}`.slice(0, 300),
+        statusReason: `Trip cancelled by ${by}: ${reason}`.slice(0, 300),
       };
       await bulkTransition(
         tx,
         id,
         'REQUESTED',
         'EXPIRED',
-        carrier.id,
+        actorId,
         'Trip cancelled',
         closed,
       );
@@ -183,12 +199,12 @@ export class TripsService {
         id,
         'ACCEPTED',
         'CANCELLED',
-        carrier.id,
+        actorId,
         'Trip cancelled',
         { ...closed, otpCode: null },
       );
+      if (after) await after(tx);
     });
-    return this.get(id, carrier);
   }
 
   /**
