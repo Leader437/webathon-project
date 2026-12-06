@@ -1,0 +1,38 @@
+# Render Blueprint — backend API only (frontend is on Vercel).
+# Region must match the Neon project region (Neon: AWS us-east-2 → Render: ohio),
+# otherwise every query pays a cross-continent round trip.
+services:
+  - type: web
+    name: wapsiload-api
+    runtime: node
+    plan: free
+    region: ohio
+    rootDir: backend
+    branch: main
+    # --include=dev: the Nest CLI and Prisma CLI are devDependencies and NODE_ENV=production
+    # would otherwise skip them. Migrations run here (never `migrate reset`, never seeding).
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy
+    startCommand: node dist/main.js
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: ["backend/**"]
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # Neon pooled URL (no pgbouncer=true)
+        sync: false
+      - key: DIRECT_URL # Neon direct URL, used by prisma migrate deploy
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS # e.g. https://wapsiload.vercel.app
+        sync: false
+      - key: PUBLIC_APP_URL # e.g. https://wapsiload.vercel.app
+        sync: false
+      - key: TRUST_PROXY
+        value: "true"
+      - key: LOG_LEVEL
+        value: info

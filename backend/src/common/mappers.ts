@@ -1,0 +1,197 @@
+/**
+ * Prisma rows → API_CONTRACT.md §1 shapes. Nullable fields are always present.
+ */
+import { Prisma, ShipmentStatus, User as UserRow } from '@prisma/client';
+import type { AuthUser } from './decorators/current-user.decorator';
+import { toDateString } from './utils/dates';
+
+export const CITY_SELECT = {
+  id: true,
+  name: true,
+  nameUr: true,
+  province: true,
+  latitude: true,
+  longitude: true,
+} as const;
+type CityRow = Prisma.CityGetPayload<{ select: typeof CITY_SELECT }>;
+
+export const toCity = (c: CityRow) => ({
+  id: c.id,
+  name: c.name,
+  nameUr: c.nameUr,
+  province: c.province,
+  latitude: Number(c.latitude),
+  longitude: Number(c.longitude),
+});
+
+export const toUser = (u: UserRow) => ({
+  id: u.id,
+  role: u.role,
+  fullName: u.fullName,
+  phone: u.phone,
+  businessName: u.businessName,
+  createdAt: u.createdAt.toISOString(),
+});
+
+export const STOPS_INCLUDE = {
+  orderBy: { seq: 'asc' },
+  include: { city: { select: CITY_SELECT } },
+} as const satisfies Prisma.Trip$stopsArgs;
+
+type StopRow = Prisma.TripStopGetPayload<{
+  include: { city: { select: typeof CITY_SELECT } };
+}>;
+export const toStop = (s: StopRow) => ({
+  id: s.id,
+  seq: s.seq,
+  city: toCity(s.city),
+});
+
+/** "LES-1234" → "LES-••34" */
+export const maskReg = (reg: string) =>
+  reg.length <= 4 ? '••' : `${reg.slice(0, reg.length - 4)}••${reg.slice(-2)}`;
+
+export const TRIP_INCLUDE = {
+  stops: STOPS_INCLUDE,
+  carrier: { select: { id: true, fullName: true, businessName: true } },
+} as const satisfies Prisma.TripInclude;
+export type TripRow = Prisma.TripGetPayload<{ include: typeof TRIP_INCLUDE }>;
+
+export interface TripExtras {
+  completedTrips: number;
+  pendingKg: number;
+}
+
+export function toTrip(
+  t: TripRow,
+  viewer: AuthUser | null,
+  extras: TripExtras,
+) {
+  const isOwner = viewer?.id === t.carrierId;
+  return {
+    id: t.id,
+    status: t.status,
+    departureDate: toDateString(t.departureDate),
+    stops: t.stops.map(toStop),
+    truckType: t.truckType,
+    truckRegNo: isOwner ? t.truckRegNo : maskReg(t.truckRegNo),
+    capacityKg: t.capacityKg,
+    bookedKg: t.bookedKg,
+    pendingKg: isOwner ? extras.pendingKg : 0,
+    freeKg: t.capacityKg - t.bookedKg,
+    ratePerKgPaisa: t.ratePerKgPaisa,
+    driverName: isOwner ? t.driverName : null,
+    driverPhone: isOwner ? t.driverPhone : null,
+    notes: t.notes,
+    carrier: {
+      id: t.carrier.id,
+      fullName: t.carrier.fullName,
+      businessName: t.carrier.businessName,
+      completedTrips: extras.completedTrips,
+    },
+    createdAt: t.createdAt.toISOString(),
+  };
+}
+export type TripDto = ReturnType<typeof toTrip>;
+
+const PARTY_SELECT = {
+  id: true,
+  fullName: true,
+  businessName: true,
+  phone: true,
+} as const;
+
+export const SHIPMENT_INCLUDE = {
+  trip: {
+    select: {
+      id: true,
+      status: true,
+      departureDate: true,
+      truckType: true,
+      truckRegNo: true,
+      carrierId: true,
+      stops: STOPS_INCLUDE,
+      carrier: { select: PARTY_SELECT },
+    },
+  },
+  pickupStop: { include: { city: { select: CITY_SELECT } } },
+  dropStop: { include: { city: { select: CITY_SELECT } } },
+  shipper: { select: PARTY_SELECT },
+  proof: { select: { id: true } },
+} as const satisfies Prisma.ShipmentInclude;
+export type ShipmentRow = Prisma.ShipmentGetPayload<{
+  include: typeof SHIPMENT_INCLUDE;
+}>;
+
+/** Statuses from which the counter-party's phone is revealed. */
+const CONTACT_VISIBLE: ShipmentStatus[] = [
+  'ACCEPTED',
+  'PICKED_UP',
+  'IN_TRANSIT',
+  'DELIVERED',
+];
+/** Statuses in which the shipper sees the delivery OTP. */
+const OTP_VISIBLE: ShipmentStatus[] = ['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'];
+
+export function toShipment(s: ShipmentRow, viewer: AuthUser) {
+  const isShipper = viewer.id === s.shipperId;
+  const isCarrier = viewer.id === s.trip.carrierId;
+  const contact = CONTACT_VISIBLE.includes(s.status);
+  const party = (p: {
+    id: string;
+    fullName: string;
+    businessName: string | null;
+    phone: string;
+  }) => ({
+    id: p.id,
+    fullName: p.fullName,
+    businessName: p.businessName,
+    phone: contact || p.id === viewer.id ? p.phone : null,
+  });
+  return {
+    id: s.id,
+    referenceCode: s.referenceCode,
+    status: s.status,
+    trip: {
+      id: s.trip.id,
+      status: s.trip.status,
+      departureDate: toDateString(s.trip.departureDate),
+      stops: s.trip.stops.map(toStop),
+      truckType: s.trip.truckType,
+      truckRegNo:
+        isCarrier || contact ? s.trip.truckRegNo : maskReg(s.trip.truckRegNo),
+    },
+    pickupStop: toStop(s.pickupStop),
+    dropStop: toStop(s.dropStop),
+    weightKg: s.weightKg,
+    goodsCategory: s.goodsCategory,
+    goodsDescription: s.goodsDescription,
+    pickupAddress: s.pickupAddress,
+    dropAddress: s.dropAddress,
+    receiverName: s.receiverName,
+    receiverPhone: s.receiverPhone,
+    notes: s.notes,
+    pricing: {
+      distanceKm: s.distanceKm,
+      ratePerKgPaisa: s.ratePerKgPaisa,
+      freightPaisa: s.freightPaisa,
+      commissionPaisa: s.commissionPaisa,
+      carrierPayoutPaisa: s.carrierPayoutPaisa,
+      fullTruckEstimatePaisa: s.fullTruckEstimatePaisa,
+      savingPaisa: Math.max(0, s.fullTruckEstimatePaisa - s.freightPaisa),
+    },
+    shipper: party(s.shipper),
+    carrier: party(s.trip.carrier),
+    otpCode: isShipper && OTP_VISIBLE.includes(s.status) ? s.otpCode : null,
+    trackingToken: isShipper || isCarrier ? s.trackingToken : null,
+    hasDeliveryProof: s.proof !== null,
+    statusReason: s.statusReason,
+    createdAt: s.createdAt.toISOString(),
+    acceptedAt: s.acceptedAt?.toISOString() ?? null,
+    pickedUpAt: s.pickedUpAt?.toISOString() ?? null,
+    inTransitAt: s.inTransitAt?.toISOString() ?? null,
+    deliveredAt: s.deliveredAt?.toISOString() ?? null,
+    closedAt: s.closedAt?.toISOString() ?? null,
+  };
+}
+export type ShipmentDto = ReturnType<typeof toShipment>;

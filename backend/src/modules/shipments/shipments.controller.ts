@@ -1,0 +1,97 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ShipmentStatus } from '@prisma/client';
+import {
+  CurrentUser,
+  type AuthUser,
+} from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { parseEnumList } from '../../common/validation';
+import { StatusQuery } from '../trips/dto/trip.dto';
+import { CreateShipmentDto, ReasonDto } from './dto/shipment.dto';
+import { ShipmentsService } from './shipments.service';
+
+@Controller('shipments')
+export class ShipmentsController {
+  constructor(private readonly shipments: ShipmentsService) {}
+
+  @Post()
+  @Roles('SHIPPER')
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateShipmentDto) {
+    return this.shipments.create(user, dto);
+  }
+
+  @Get('mine')
+  @Roles('SHIPPER')
+  mine(@CurrentUser() user: AuthUser, @Query() q: StatusQuery) {
+    return this.shipments.mine(
+      user,
+      parseEnumList(q.status, Object.values(ShipmentStatus), 'status'),
+    );
+  }
+
+  @Get(':id')
+  get(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.shipments.view(id, user);
+  }
+
+  @Post(':id/accept')
+  @Roles('CARRIER')
+  @HttpCode(200)
+  accept(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.shipments.accept(id, user);
+  }
+
+  @Post(':id/reject')
+  @Roles('CARRIER')
+  @HttpCode(200)
+  reject(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReasonDto,
+  ) {
+    return this.shipments.reject(id, user, dto.reason);
+  }
+
+  @Post(':id/cancel')
+  @Roles('SHIPPER')
+  @HttpCode(200)
+  cancel(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReasonDto,
+  ) {
+    return this.shipments.cancel(id, user, dto.reason);
+  }
+
+  @Post(':id/pickup')
+  @Roles('CARRIER')
+  @HttpCode(200)
+  pickup(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.shipments.pickup(id, user);
+  }
+
+  @Post(':id/in-transit')
+  @Roles('CARRIER')
+  @HttpCode(200)
+  inTransit(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.shipments.inTransit(id, user);
+  }
+}
