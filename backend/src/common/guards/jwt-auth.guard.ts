@@ -32,8 +32,13 @@ export class JwtAuthGuard implements CanActivate {
     if (!token) throw new AppException('UNAUTHENTICATED', 'Please log in.');
 
     let sub: string;
+    let iat = 0;
     try {
-      sub = (await this.jwt.verifyAsync<{ sub: string }>(token)).sub;
+      const payload = await this.jwt.verifyAsync<{ sub: string; iat?: number }>(
+        token,
+      );
+      sub = payload.sub;
+      iat = payload.iat ?? 0;
     } catch {
       throw new AppException(
         'UNAUTHENTICATED',
@@ -42,10 +47,20 @@ export class JwtAuthGuard implements CanActivate {
     }
     const user = await this.prisma.user.findUnique({
       where: { id: sub },
-      select: { id: true, role: true, isActive: true },
+      select: { id: true, role: true, isActive: true, passwordChangedAt: true },
     });
     if (!user || !user.isActive)
       throw new AppException('UNAUTHENTICATED', 'Please log in.');
+    // Password changed after this token was issued → this session is revoked.
+    if (
+      user.passwordChangedAt &&
+      iat < Math.floor(user.passwordChangedAt.getTime() / 1000)
+    ) {
+      throw new AppException(
+        'UNAUTHENTICATED',
+        'Your password was changed. Please log in again.',
+      );
+    }
     req.user = { id: user.id, role: user.role };
     return true;
   }

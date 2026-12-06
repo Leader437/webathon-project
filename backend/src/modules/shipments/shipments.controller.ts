@@ -43,6 +43,14 @@ export class ShipmentsController {
     return this.shipments.view(id, user);
   }
 
+  @Get(':id/events')
+  events(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.shipments.events(id, user);
+  }
+
   @Post(':id/accept')
   @Roles('CARRIER')
   @HttpCode(200)

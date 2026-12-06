@@ -58,6 +58,38 @@ export class ShipmentsService {
     return rows.map((s) => toShipment(s, shipper));
   }
 
+  /** Status history, oldest first. Parties to the shipment only. */
+  async events(id: string, viewer: AuthUser) {
+    const s = await this.prisma.shipment.findUnique({
+      where: { id },
+      select: {
+        shipperId: true,
+        trip: { select: { carrierId: true } },
+        events: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            fromStatus: true,
+            toStatus: true,
+            note: true,
+            createdAt: true,
+            actor: { select: { role: true } },
+          },
+        },
+      },
+    });
+    if (!s) throw notFound('Shipment');
+    if (s.shipperId !== viewer.id && s.trip.carrierId !== viewer.id) {
+      throw forbidden('This is not your shipment.');
+    }
+    return s.events.map((e) => ({
+      fromStatus: e.fromStatus,
+      toStatus: e.toStatus,
+      actorRole: e.actor?.role ?? null,
+      note: e.note,
+      createdAt: e.createdAt.toISOString(),
+    }));
+  }
+
   // ───────────────────────── create ─────────────────────────
 
   async create(shipper: AuthUser, dto: CreateShipmentDto) {

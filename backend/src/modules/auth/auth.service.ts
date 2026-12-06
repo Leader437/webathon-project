@@ -15,6 +15,16 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const DUMMY_HASH =
   '$2b$12$7a0Wr1qeKOu7D64.RGieJOi290S3Ziki7YFg.VCLsx5cjs5yMlXE6';
 
+export function authCookieOptions(): CookieOptions {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: config().isProd,
+    path: '/',
+    maxAge: SEVEN_DAYS_MS,
+  };
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -23,13 +33,7 @@ export class AuthService {
   ) {}
 
   cookieOptions(): CookieOptions {
-    return {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: config().isProd,
-      path: '/',
-      maxAge: SEVEN_DAYS_MS,
-    };
+    return authCookieOptions();
   }
 
   async register(dto: RegisterDto) {

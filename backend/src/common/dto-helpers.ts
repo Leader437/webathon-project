@@ -20,3 +20,11 @@ export const StripPhone = () =>
   Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.replace(/[\s-]/g, '') : value,
   );
+
+/** For PATCH bodies: empty string → null (clears the field); undefined leaves it unchanged. */
+export const EmptyToNull = () =>
+  Transform(({ value }: { value: unknown }) => {
+    if (typeof value !== 'string') return value;
+    const v = value.trim();
+    return v === '' ? null : v;
+  });

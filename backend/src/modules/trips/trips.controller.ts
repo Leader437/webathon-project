@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Query,
@@ -15,7 +16,12 @@ import {
 } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { parseEnumList } from '../../common/validation';
-import { CancelTripDto, CreateTripDto, StatusQuery } from './dto/trip.dto';
+import {
+  CancelTripDto,
+  CreateTripDto,
+  StatusQuery,
+  UpdateTripDto,
+} from './dto/trip.dto';
 import { TripsService } from './trips.service';
 
 @Controller('trips')
@@ -40,6 +46,16 @@ export class TripsController {
   @Get(':id')
   get(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.trips.get(id, user);
+  }
+
+  @Patch(':id')
+  @Roles('CARRIER')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateTripDto,
+  ) {
+    return this.trips.update(id, user, dto);
   }
 
   @Post(':id/start')

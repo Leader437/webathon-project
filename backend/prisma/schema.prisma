@@ -67,19 +67,21 @@ enum GoodsCategory {
 }
 
 model User {
-  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  role         Role
-  fullName     String   @map("full_name") @db.VarChar(100)
-  phone        String   @unique @db.VarChar(13)
-  email        String?  @unique @db.VarChar(254)
-  passwordHash String   @map("password_hash") @db.VarChar(100)
-  businessName String?  @map("business_name") @db.VarChar(120)
-  homeCityId   Int?     @map("home_city_id")
-  isActive     Boolean  @default(true) @map("is_active")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  role              Role
+  fullName          String    @map("full_name") @db.VarChar(100)
+  phone             String    @unique @db.VarChar(13)
+  email             String?   @unique @db.VarChar(254)
+  passwordHash      String    @map("password_hash") @db.VarChar(100)
+  businessName      String?   @map("business_name") @db.VarChar(120)
+  homeCityId        Int?      @map("home_city_id")
+  isActive          Boolean   @default(true) @map("is_active")
+  /// Tokens issued before this instant are rejected (password change signs out other sessions).
+  passwordChangedAt DateTime? @map("password_changed_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  homeCity       City?            @relation(fields: [homeCityId], references: [id], onDelete: SetNull)
+  homeCity       City?           @relation(fields: [homeCityId], references: [id], onDelete: SetNull)
   trips          Trip[]
   shipments      Shipment[]
   shipmentEvents ShipmentEvent[]

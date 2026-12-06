@@ -21,6 +21,8 @@ export class TrackingService {
     carrier: AuthUser,
     cityId: number,
     note?: string,
+    latitude?: number,
+    longitude?: number,
   ) {
     const trip = await this.prisma.trip.findUnique({
       where: { id: tripId },
@@ -39,7 +41,14 @@ export class TrackingService {
 
     const created = await this.prisma.$transaction(async (tx) => {
       const c = await tx.tripCheckIn.create({
-        data: { tripId, cityId, note: note ?? null, createdById: carrier.id },
+        data: {
+          tripId,
+          cityId,
+          note: note ?? null,
+          latitude: latitude ?? null,
+          longitude: longitude ?? null,
+          createdById: carrier.id,
+        },
         include: { city: { select: CITY_SELECT } },
       });
       await bulkTransition(
