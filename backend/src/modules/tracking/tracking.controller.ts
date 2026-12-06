@@ -8,7 +8,16 @@ import {
   Res,
   StreamableFile,
 } from '@nestjs/common';
-import { IsInt, IsOptional, IsString, Length } from 'class-validator';
+import {
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Length,
+  Max,
+  Min,
+} from 'class-validator';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import {
   CurrentUser,
@@ -30,6 +39,19 @@ class CheckInDto {
   @IsString()
   @Length(1, 280)
   note?: string;
+
+  /** Optional browser geolocation; stored with the check-in (must be inside Pakistan). */
+  @IsOptional()
+  @IsNumber()
+  @Min(23)
+  @Max(38)
+  latitude?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(60)
+  @Max(78)
+  longitude?: number;
 }
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
@@ -45,7 +67,14 @@ export class CheckInsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CheckInDto,
   ) {
-    return this.tracking.checkIn(id, user, dto.cityId, dto.note);
+    return this.tracking.checkIn(
+      id,
+      user,
+      dto.cityId,
+      dto.note,
+      dto.latitude,
+      dto.longitude,
+    );
   }
 
   @Get(':id/check-ins')
@@ -54,6 +83,8 @@ export class CheckInsController {
   }
 }
 
+/** Public, token-guessing surface: 60 lookups per minute per client. */
+@Throttle({ default: { limit: 60, ttl: 60_000 } })
 @Controller('tracking')
 export class TrackingController {
   constructor(

@@ -403,4 +403,323 @@ describe('WapsiLoad API (e2e)', () => {
       );
     });
   });
+  describe('post-MVP additive endpoints', () => {
+    it('OTP regeneration unlocks a locked delivery (shipper only)', async () => {
+      const carrier = await register('CARRIER');
+      const shipper = await register('SHIPPER');
+      const trip = await postTrip(carrier);
+      const id = (
+        await shipper
+          .post('/api/shipments')
+          .set(CSRF)
+          .send(shipmentBody(trip.id, 100))
+      ).body.id;
+      // Not yet accepted → cannot regenerate.
+      expect(
+        (await shipper.post(`/api/shipments/${id}/otp/regenerate`).set(CSRF))
+          .status,
+      ).toBe(409);
+      await carrier.post(`/api/shipments/${id}/accept`).set(CSRF).expect(200);
+      await carrier.post(`/api/shipments/${id}/pickup`).set(CSRF).expect(200);
+      const attempt = (code: string) =>
+        carrier
+          .post(`/api/shipments/${id}/deliver`)
+          .set(CSRF)
+          .field('otp', code)
+          .attach('photo', PNG, {
+            filename: 'p.png',
+            contentType: 'image/png',
+          });
+      const old = (await shipper.get(`/api/shipments/${id}`)).body
+        .otpCode as string;
+      const bad = old === '000000' ? '111111' : '000000';
+      for (let i = 0; i < 5; i++) await attempt(bad);
+      expect((await attempt(old)).status).toBe(423);
+
+      expect(
+        (await carrier.post(`/api/shipments/${id}/otp/regenerate`).set(CSRF))
+          .status,
+      ).toBe(403);
+      const regen = await shipper
+        .post(`/api/shipments/${id}/otp/regenerate`)
+        .set(CSRF)
+        .expect(200);
+      expect(regen.body.otpCode).toMatch(/^\d{6}$/);
+      expect((await shipper.get(`/api/shipments/${id}`)).body.otpCode).toBe(
+        regen.body.otpCode,
+      );
+      await attempt(regen.body.otpCode).expect(200);
+    });
+
+    it('shipment events: full history for parties, 403 for others', async () => {
+      const carrier = await register('CARRIER');
+      const shipper = await register('SHIPPER');
+      const stranger = await register('SHIPPER');
+      const trip = await postTrip(carrier);
+      const id = (
+        await shipper
+          .post('/api/shipments')
+          .set(CSRF)
+          .send(shipmentBody(trip.id, 100))
+      ).body.id;
+      await carrier.post(`/api/shipments/${id}/accept`).set(CSRF).expect(200);
+      const ev = await shipper.get(`/api/shipments/${id}/events`).expect(200);
+      expect(ev.body).toEqual([
+        expect.objectContaining({
+          fromStatus: null,
+          toStatus: 'REQUESTED',
+          actorRole: 'SHIPPER',
+        }),
+        expect.objectContaining({
+          fromStatus: 'REQUESTED',
+          toStatus: 'ACCEPTED',
+          actorRole: 'CARRIER',
+        }),
+      ]);
+      await carrier.get(`/api/shipments/${id}/events`).expect(200);
+      await stranger.get(`/api/shipments/${id}/events`).expect(403);
+    });
+
+    it('profile edit, public profile without private data', async () => {
+      const carrier = await register('CARRIER');
+      const me = await carrier
+        .patch('/api/users/me')
+        .set(CSRF)
+        .send({
+          fullName: 'Renamed Carrier',
+          businessName: 'RC Logistics',
+          email: 'RC@Example.com',
+          homeCityId: city.Multan,
+        })
+        .expect(200);
+      expect(me.body.user).toMatchObject({
+        fullName: 'Renamed Carrier',
+        businessName: 'RC Logistics',
+        email: 'rc@example.com',
+        homeCityId: city.Multan,
+      });
+      await carrier
+        .patch('/api/users/me')
+        .set(CSRF)
+        .send({ businessName: '' })
+        .expect(200);
+      expect(
+        (await carrier.get('/api/auth/me')).body.user.businessName,
+      ).toBeNull();
+      await carrier
+        .patch('/api/users/me')
+        .set(CSRF)
+        .send({ role: 'ADMIN' })
+        .expect(400);
+      await carrier
+        .patch('/api/users/me')
+        .set(CSRF)
+        .send({ homeCityId: 99999 })
+        .expect(400);
+
+      const other = await register('SHIPPER');
+      const dup = await other
+        .patch('/api/users/me')
+        .set(CSRF)
+        .send({ email: 'rc@example.com' })
+        .expect(409);
+      expect(dup.body.code).toBe('ALREADY_EXISTS');
+
+      const profile = await other
+        .get(`/api/users/${me.body.user.id}/profile`)
+        .expect(200);
+      expect(profile.body).toMatchObject({
+        fullName: 'Renamed Carrier',
+        role: 'CARRIER',
+        completedCount: 0,
+      });
+      expect(JSON.stringify(profile.body)).not.toMatch(
+        /\+92|@example|phone|email/,
+      );
+      await other
+        .get('/api/users/00000000-0000-4000-8000-000000000000/profile')
+        .expect(404);
+    });
+
+    it('password change revokes other sessions and keeps this one', async () => {
+      const phone = '03005550001';
+      const a = request.agent(app.getHttpServer());
+      await a
+        .post('/api/auth/register')
+        .set(CSRF)
+        .send({
+          fullName: 'Pw User',
+          phone,
+          password: 'first123',
+          role: 'SHIPPER',
+        })
+        .expect(201);
+      const b = request.agent(app.getHttpServer());
+      await b
+        .post('/api/auth/login')
+        .set(CSRF)
+        .send({ phone, password: 'first123' })
+        .expect(200);
+      // Make sure the change happens in a later second than b's token was issued.
+      await new Promise((r) => setTimeout(r, 1100));
+
+      const wrong = await a
+        .patch('/api/users/me/password')
+        .set(CSRF)
+        .send({ currentPassword: 'nope1234', newPassword: 'second123' })
+        .expect(401);
+      expect(wrong.body.code).toBe('INVALID_CREDENTIALS');
+      await a
+        .patch('/api/users/me/password')
+        .set(CSRF)
+        .send({ currentPassword: 'first123', newPassword: 'weak' })
+        .expect(400);
+      await a
+        .patch('/api/users/me/password')
+        .set(CSRF)
+        .send({ currentPassword: 'first123', newPassword: 'second123' })
+        .expect(204);
+
+      await a.get('/api/auth/me').expect(200); // this session got a fresh cookie
+      const revoked = await b.get('/api/auth/me').expect(401); // other session is signed out
+      expect(revoked.body.code).toBe('UNAUTHENTICATED');
+      await http
+        .post('/api/auth/login')
+        .set(CSRF)
+        .send({ phone, password: 'first123' })
+        .expect(401);
+      await http
+        .post('/api/auth/login')
+        .set(CSRF)
+        .send({ phone, password: 'second123' })
+        .expect(200);
+    });
+
+    it('PATCH /trips/:id edits an open trip with safety rules', async () => {
+      const carrier = await register('CARRIER');
+      const shipper = await register('SHIPPER');
+      const trip = await postTrip(carrier, 1000);
+
+      const edited = await carrier
+        .patch(`/api/trips/${trip.id}`)
+        .set(CSRF)
+        .send({
+          ratePerKgPaisa: 1100,
+          driverName: 'Akram',
+          notes: '',
+          stopCityIds: [city.Lahore, city.Karachi],
+        })
+        .expect(200);
+      expect(edited.body).toMatchObject({
+        ratePerKgPaisa: 1100,
+        driverName: 'Akram',
+        notes: null,
+      });
+      expect(
+        edited.body.stops.map((st: { city: { name: string } }) => st.city.name),
+      ).toEqual(['Lahore', 'Karachi']);
+      await shipper
+        .patch(`/api/trips/${trip.id}`)
+        .set(CSRF)
+        .send({ notes: 'x' })
+        .expect(403);
+      await carrier
+        .patch(`/api/trips/${trip.id}`)
+        .set(CSRF)
+        .send({ departureDate: '2020-01-01' })
+        .expect(400);
+
+      const body = {
+        ...shipmentBody(trip.id, 600),
+        pickupCityId: city.Lahore,
+        dropCityId: city.Karachi,
+      };
+      const sid = (
+        await shipper.post('/api/shipments').set(CSRF).send(body).expect(201)
+      ).body.id;
+      expect(
+        (
+          await carrier
+            .patch(`/api/trips/${trip.id}`)
+            .set(CSRF)
+            .send({ stopCityIds: [city.Lahore, city.Multan] })
+        ).status,
+      ).toBe(409);
+      await carrier.post(`/api/shipments/${sid}/accept`).set(CSRF).expect(200);
+
+      const below = await carrier
+        .patch(`/api/trips/${trip.id}`)
+        .set(CSRF)
+        .send({ capacityKg: 500 })
+        .expect(409);
+      expect(below.body).toMatchObject({
+        code: 'CAPACITY_BELOW_BOOKED',
+        details: { bookedKg: 600 },
+      });
+      await carrier
+        .patch(`/api/trips/${trip.id}`)
+        .set(CSRF)
+        .send({ capacityKg: 600 })
+        .expect(200);
+      expect(
+        (
+          await carrier
+            .patch(`/api/trips/${trip.id}`)
+            .set(CSRF)
+            .send({ departureDate: addDays(todayKarachi(), 3) })
+        ).status,
+      ).toBe(409);
+      // Existing request keeps its price snapshot.
+      expect(
+        (await shipper.get(`/api/shipments/${sid}`)).body.pricing
+          .ratePerKgPaisa,
+      ).toBe(1100);
+    });
+
+    it('nearest city and check-in coordinates', async () => {
+      const carrier = await register('CARRIER');
+      const near = await carrier
+        .get('/api/cities/nearest')
+        .query({ lat: 30.2, lng: 71.45 })
+        .expect(200);
+      expect(near.body.city.name).toBe('Multan');
+      expect(near.body.distanceKm).toBeLessThan(15);
+      await carrier
+        .get('/api/cities/nearest')
+        .query({ lat: 51.5, lng: -0.12 })
+        .expect(400);
+      await http
+        .get('/api/cities/nearest')
+        .query({ lat: 30.2, lng: 71.45 })
+        .expect(401);
+
+      const trip = await postTrip(carrier);
+      await carrier.post(`/api/trips/${trip.id}/start`).set(CSRF).expect(200);
+      await carrier
+        .post(`/api/trips/${trip.id}/check-ins`)
+        .set(CSRF)
+        .send({ cityId: city.Multan, latitude: 30.2, longitude: 71.45 })
+        .expect(201);
+      await carrier
+        .post(`/api/trips/${trip.id}/check-ins`)
+        .set(CSRF)
+        .send({ cityId: city.Multan, latitude: 51.5, longitude: 71.45 })
+        .expect(400);
+      const row = await prisma.tripCheckIn.findFirstOrThrow({
+        where: { tripId: trip.id },
+      });
+      expect(Number(row.latitude)).toBeCloseTo(30.2);
+    });
+
+    it('errors carry a request id that matches the response header', async () => {
+      const res = await http
+        .get('/api/auth/me')
+        .set('X-Request-Id', 'test-req-12345')
+        .expect(401);
+      expect(res.headers['x-request-id']).toBe('test-req-12345');
+      expect(res.body.requestId).toBe('test-req-12345');
+      const gen = await http.get('/api/health');
+      expect(gen.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+    });
+  });
 });

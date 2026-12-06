@@ -50,6 +50,17 @@ export class DeliveryController {
     return this.delivery.deliver(id, user, dto.otp, photo);
   }
 
+  @Post(':id/otp/regenerate')
+  @Roles('SHIPPER')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  regenerateOtp(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.delivery.regenerateOtp(id, user);
+  }
+
   @Get(':id/proof')
   async proof(
     @CurrentUser() user: AuthUser,

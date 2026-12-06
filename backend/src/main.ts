@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { Logger, LogLevel } from '@nestjs/common';
+import { ConsoleLogger, Logger, LogLevel } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { configureApp } from './bootstrap';
@@ -25,8 +25,12 @@ async function bootstrap() {
     process.exit(1);
   }
 
+  // JSON log lines in production (Render log search); colourised text locally.
   const app = await NestFactory.create(AppModule, {
-    logger: LOG_LEVELS[cfg.logLevel],
+    logger: new ConsoleLogger({
+      logLevels: LOG_LEVELS[cfg.logLevel],
+      json: cfg.isProd,
+    }),
   });
   configureApp(app);
   app.enableShutdownHooks();

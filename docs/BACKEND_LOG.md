@@ -1,6 +1,6 @@
 # Backend Log (Laptop B)
 
-_Last updated: 2026-12-06 · merged into `main` (feature/backend deleted)_
+_Last updated: 2026-12-06 · MVP on `main`; post-MVP additions on `feature/backend-improvements`_
 
 Per [PARALLEL_WORK.md](PARALLEL_WORK.md) this is the only shared-folder doc the backend laptop writes. Items marked **→ shared docs** should be copied into the owning doc by Laptop A at integration.
 
@@ -13,8 +13,8 @@ Per [PARALLEL_WORK.md](PARALLEL_WORK.md) this is the only shared-folder doc the 
 | `npm run typecheck` | clean |
 | `npm run lint` (ESLint + Prettier) | clean |
 | `npm run build` | OK → `dist/main.js` |
-| `npm test` (unit: pricing formulas) | 6 / 6 pass |
-| `npm run test:e2e` (local Postgres only) | 13 / 13 pass, incl. concurrent-accept overbooking test |
+| `npm test` (unit) | 6 / 6 pass (MVP); 22 / 22 on the improvements branch |
+| `npm run test:e2e` (local Postgres only) | 13 / 13 pass (MVP), incl. concurrent-accept overbooking test; 20 / 20 on the improvements branch |
 | Manual curl run on Neon: register → login → post trip → search → request → accept → pickup → start → check-in → deliver → tracking → dashboards | all expected status codes, no 5xx |
 | Login rate limit | 11th bad login within a minute → 429 |
 
@@ -61,7 +61,8 @@ See `backend/.env.example`. Changes vs the planned table:
 |---|---|
 | `DATABASE_URL` | **Do not add `pgbouncer=true`.** Measured: with it every query took ~1.3 s from Pakistan vs ~0.24 s without (Prisma disables prepared statements and adds round trips). Neon's pooler supports prepared statements, so the flag is unnecessary. |
 | `JWT_ACCESS_TTL` | Default `7d` (MVP single cookie, no refresh token). |
-| `REFRESH_TOKEN_TTL_DAYS`, `ENABLE_SWAGGER` | Not used in MVP (cut). |
+| `REFRESH_TOKEN_TTL_DAYS` | Not used (refresh tokens cut). |
+| `ENABLE_SWAGGER` | Optional. Default `true` outside production, `false` in production. |
 | `AUTH_RATE_LIMIT` | **New**, optional. Register/login attempts per minute per client (default 10; Render sets 60). |
 | `DEMO_PASSWORD` | **New**, optional, seed only. |
 
@@ -97,6 +98,27 @@ Build: `npm ci --include=dev && npx prisma generate && npm run build && npx pris
 ## Not done (cut by PARALLEL_WORK.md)
 
 Refresh-token rotation, trucks table and screens, ratings and public profiles, admin, geolocation check-in, OTP regeneration, shipment events endpoint, Swagger, pagination.
+
+## Post-MVP additions (branch `feature/backend-improvements`)
+
+All additive, so no existing response shape changed (contract §4). Not on `main` / Render until merged.
+
+| Item | What |
+|---|---|
+| OTP regeneration | `POST /shipments/:id/otp/regenerate` (shipper owner): new code, attempts reset, unlocks `OTP_LOCKED`. Closes the MVP gap where a locked shipment could never be delivered. |
+| Shipment history | `GET /shipments/:id/events` (parties only), oldest first, with actor role. |
+| Profile | `PATCH /users/me` (name, business, email, home city), `GET /users/:id/profile` (no private data). `User` gains `email`, `homeCityId`. |
+| Password change | `PATCH /users/me/password`: verifies current password; signs out all other sessions via new `users.password_changed_at` (tokens issued earlier are rejected); re-issues this session's cookie. |
+| Edit trip | `PATCH /trips/:id` with safety rules (OPEN only; date before acceptance; route before any request; capacity never below booked, race-safe). |
+| Nearest city | `GET /cities/nearest?lat&lng` (Pakistan bounding box) + optional `latitude`/`longitude` on check-ins. |
+| Swagger | `/api/docs` via `@nestjs/swagger` CLI plugin (DTOs introspected), cookie auth + `X-Requested-With` header pre-filled. Off in production unless `ENABLE_SWAGGER=true`. |
+| Observability | `X-Request-Id` on every response (incoming id accepted if well-formed), included in error envelopes and request logs; JSON log lines in production. |
+| Rate limit | Public tracking routes: 60/min/client (token-guessing surface). OTP regenerate: 10/min. |
+| Tests | Unit 6 → 22 (phone, geo, codes, dates, masking, image sniffing, env validation). E2E 13 → 20 (every new endpoint, incl. session revocation and OTP unlock). |
+
+**Migration** `20261206065001_user_password_changed_at`: one nullable `ADD COLUMN`; backward-compatible, applied automatically by the Render build on merge.
+
+Still not built (need a contract change and frontend work): refresh-token rotation, trucks table, ratings, pagination, admin.
 
 ## Exact next task (→ shared docs: CURRENT_TASK.md)
 

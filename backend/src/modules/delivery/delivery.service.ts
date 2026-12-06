@@ -7,7 +7,7 @@ import {
   notFound,
   validationFailed,
 } from '../../common/errors';
-import { safeEqual } from '../../common/utils/codes';
+import { otpCode, safeEqual } from '../../common/utils/codes';
 import { config } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ShipmentsService } from '../shipments/shipments.service';
@@ -141,6 +141,32 @@ export class DeliveryService {
       }
     });
     return this.shipments.view(id, carrier);
+  }
+
+  /**
+   * Shipper issues a fresh delivery code (e.g. after the 5-attempt lock or if the
+   * code leaked). Resets the attempt counter. Conditional on status, so it cannot
+   * revive a delivered or closed shipment.
+   */
+  async regenerateOtp(id: string, shipper: AuthUser) {
+    const s = await this.prisma.shipment.findUnique({
+      where: { id },
+      select: { shipperId: true },
+    });
+    if (!s) throw notFound('Shipment');
+    if (s.shipperId !== shipper.id)
+      throw forbidden('This is not your shipment.');
+    const code = otpCode();
+    const n = await this.prisma.shipment.updateMany({
+      where: { id, status: { in: ['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'] } },
+      data: { otpCode: code, otpFailedAttempts: 0 },
+    });
+    if (n.count === 0) {
+      throw invalidState(
+        'A new code can only be issued while the shipment is accepted or on the way.',
+      );
+    }
+    return { otpCode: code };
   }
 
   async proofForParty(id: string, viewer: AuthUser) {

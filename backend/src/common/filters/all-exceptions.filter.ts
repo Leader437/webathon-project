@@ -29,7 +29,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const res = ctx.getResponse<Response>();
-    const req = ctx.getRequest<Request>();
+    const req = ctx.getRequest<Request & { id?: string }>();
 
     let statusCode = 500;
     let code: ErrorCode = 'INTERNAL_ERROR';
@@ -83,7 +83,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const err =
         exception instanceof Error ? exception : new Error(String(exception));
       this.logger.error(
-        `${req.method} ${req.originalUrl} → ${err.name}: ${err.message}`,
+        `${req.id ?? '-'} ${req.method} ${req.originalUrl} → ${err.name}: ${err.message}`,
         err.stack,
       );
     }
@@ -94,6 +94,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message,
       path: req.originalUrl,
       timestamp: new Date().toISOString(),
+      requestId: req.id ?? null,
     };
     if (details) payload.details = details;
     res.status(statusCode).json(payload);

@@ -30,6 +30,8 @@ export const toUser = (u: UserRow) => ({
   fullName: u.fullName,
   phone: u.phone,
   businessName: u.businessName,
+  email: u.email,
+  homeCityId: u.homeCityId,
   createdAt: u.createdAt.toISOString(),
 });
 

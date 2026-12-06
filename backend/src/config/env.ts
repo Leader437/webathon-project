@@ -17,6 +17,7 @@ export interface AppConfig {
   maxUploadBytes: number;
   bcryptRounds: number;
   authRateLimit: number;
+  enableSwagger: boolean;
   logLevel: 'error' | 'warn' | 'info' | 'debug';
 }
 
@@ -99,6 +100,9 @@ export function loadConfig(): AppConfig {
     maxUploadBytes: int('MAX_UPLOAD_BYTES', 1048576, 1024, 1048576, errors),
     bcryptRounds: int('BCRYPT_ROUNDS', 12, 8, 15, errors),
     authRateLimit: int('AUTH_RATE_LIMIT', 10, 1, 100000, errors),
+    enableSwagger:
+      (env.ENABLE_SWAGGER ?? (nodeEnv === 'production' ? 'false' : 'true')) ===
+      'true',
     logLevel,
   };
 
