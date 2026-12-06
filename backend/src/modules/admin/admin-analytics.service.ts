@@ -242,6 +242,16 @@ export class AdminAnalyticsService {
       };
     });
 
+    // Platform dues from carriers (see PaymentsService).
+    const [pendingPayments, collected] = await Promise.all([
+      this.prisma.carrierPayment.count({ where: { status: 'PENDING' } }),
+      this.prisma.carrierPayment.aggregate({
+        where: { status: 'VERIFIED' },
+        _sum: { amountPaisa: true },
+      }),
+    ]);
+    const collectedPaisa = collected._sum.amountPaisa ?? 0;
+
     return {
       range: { days, from, to },
       kpis: {
@@ -267,6 +277,8 @@ export class AdminAnalyticsService {
         allTimeGmvPaisa,
         allTimeCommissionPaisa,
         pipelinePaisa,
+        collectedPaisa,
+        outstandingPaisa: allTimeCommissionPaisa - collectedPaisa,
       },
       capacity: {
         liveCapacityKg: liveCapacity._sum.capacityKg ?? 0,
@@ -297,7 +309,7 @@ export class AdminAnalyticsService {
         delivered: c.delivered,
         payoutPaisa: c.payout,
       })),
-      attention: { otpLocked, staleRequests, overdueTrips },
+      attention: { otpLocked, staleRequests, overdueTrips, pendingPayments },
       recentActions: recentActions.items,
     };
   }

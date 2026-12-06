@@ -69,7 +69,7 @@ describe('WapsiLoad API (e2e)', () => {
     http = request(app.getHttpServer());
 
     await prisma.$executeRawUnsafe(
-      'TRUNCATE notifications, admin_actions, delivery_proofs, shipment_events, trip_check_ins, shipments, trip_stops, trips, users, cities RESTART IDENTITY CASCADE',
+      'TRUNCATE carrier_payments, notifications, admin_actions, delivery_proofs, shipment_events, trip_check_ins, shipments, trip_stops, trips, users, cities RESTART IDENTITY CASCADE',
     );
     for (const [name, lat, lng] of [
       ['Lahore', 31.5204, 74.3587],
@@ -759,6 +759,7 @@ describe('WapsiLoad API (e2e)', () => {
         otpLocked: expect.any(Number),
         staleRequests: expect.any(Number),
         overdueTrips: expect.any(Number),
+        pendingPayments: expect.any(Number),
       });
       await admin.get('/api/admin/overview?days=5').expect(400);
     });
@@ -1233,6 +1234,200 @@ describe('WapsiLoad API (e2e)', () => {
         .set(CSRF)
         .expect(200);
       expect(all.body.unreadCount).toBe(0);
+    });
+  });
+
+  describe('carrier dues and payments', () => {
+    let admin: request.Agent;
+
+    /** A carrier with one delivered 300 kg load (commission 5% of Rs 2,700 = 13,500 paisa). */
+    async function carrierWithDues() {
+      const carrier = await register('CARRIER');
+      const trip = await postTrip(carrier, 1000);
+      const res = await carrier
+        .post(`/api/trips/${trip.id}/bookings`)
+        .set(CSRF)
+        .send({
+          partyName: 'Dues Test Traders',
+          partyPhone: '03012223334',
+          pickupCityId: city.Multan,
+          dropCityId: city.Karachi,
+          weightKg: 300,
+          goodsCategory: 'GENERAL',
+          goodsDescription: 'Boxes',
+          pickupAddress: 'Hall Road',
+          dropAddress: 'SITE Area',
+          receiverName: 'Bilal',
+          receiverPhone: '03211234567',
+        })
+        .expect(201);
+      await prisma.shipment.update({
+        where: { id: res.body.id as string },
+        data: { status: 'DELIVERED', deliveredAt: new Date() },
+      });
+      return carrier;
+    }
+
+    const pay = (
+      carrier: request.Agent,
+      amountPaisa: number,
+      transactionRef: string,
+      file: Buffer = PNG,
+    ) =>
+      carrier
+        .post('/api/payments')
+        .set(CSRF)
+        .field('amountPaisa', String(amountPaisa))
+        .field('method', 'EASYPAISA')
+        .field('transactionRef', transactionRef)
+        .attach('screenshot', file, {
+          filename: 's.png',
+          contentType: 'image/png',
+        });
+
+    beforeAll(async () => {
+      await prisma.user.create({
+        data: {
+          role: 'ADMIN',
+          fullName: 'Dues Admin',
+          phone: '+923458888889',
+          passwordHash: await bcrypt.hash('admin-pass-1234', 4),
+        },
+      });
+      admin = request.agent(app.getHttpServer());
+      await admin
+        .post('/api/auth/login')
+        .set(CSRF)
+        .send({ phone: '03458888889', password: 'admin-pass-1234' })
+        .expect(200);
+    });
+
+    it('shows a carrier what they owe and takes a payment with a screenshot', async () => {
+      const carrier = await carrierWithDues();
+      const s = await carrier.get('/api/payments/summary').expect(200);
+      expect(s.body).toMatchObject({
+        owedPaisa: 13500,
+        paidPaisa: 0,
+        pendingPaisa: 0,
+        balancePaisa: 13500,
+        deliveredShipments: 1,
+        payments: [],
+      });
+      expect(s.body.payTo).toHaveProperty('easypaisa');
+
+      const p = await pay(carrier, 13500, 'tid-0001').expect(201);
+      expect(p.body).toMatchObject({
+        status: 'PENDING',
+        amountPaisa: 13500,
+        transactionRef: 'TID-0001',
+      });
+      const after = await carrier.get('/api/payments/summary').expect(200);
+      expect(after.body).toMatchObject({
+        pendingPaisa: 13500,
+        balancePaisa: 13500,
+      });
+      expect(after.body.payments).toHaveLength(1);
+
+      // The carrier can see their own screenshot; another carrier cannot.
+      await carrier.get(`/api/payments/${p.body.id}/screenshot`).expect(200);
+      const other = await register('CARRIER');
+      await other.get(`/api/payments/${p.body.id}/screenshot`).expect(403);
+
+      // Validation: screenshot required and must be an image, ID reused, shippers refused.
+      await carrier
+        .post('/api/payments')
+        .set(CSRF)
+        .field('amountPaisa', '5000')
+        .field('method', 'JAZZCASH')
+        .field('transactionRef', 'TID-0002')
+        .expect(400);
+      await pay(carrier, 5000, 'TID-0003', Buffer.from('not an image')).expect(
+        400,
+      );
+      const dup = await pay(carrier, 5000, 'TID-0001').expect(409);
+      expect(dup.body.code).toBe('ALREADY_EXISTS');
+      const shipper = await register('SHIPPER');
+      await shipper.get('/api/payments/summary').expect(403);
+    });
+
+    it('lets an admin see dues, verify a payment and reject another', async () => {
+      const carrier = await carrierWithDues();
+      const good = await pay(carrier, 10000, 'TID-1001').expect(201);
+      const bad = await pay(carrier, 3500, 'TID-1002').expect(201);
+
+      const dues = await admin.get('/api/admin/dues').expect(200);
+      const row = (
+        dues.body.items as {
+          owedPaisa: number;
+          pendingPaisa: number;
+          balancePaisa: number;
+        }[]
+      ).find((r) => r.pendingPaisa === 13500);
+      expect(row).toMatchObject({ owedPaisa: 13500, balancePaisa: 13500 });
+      expect(dues.body.totals.owedPaisa).toBeGreaterThanOrEqual(13500);
+
+      const queue = await admin
+        .get('/api/admin/payments')
+        .query({ status: 'PENDING', q: 'TID-1' })
+        .expect(200);
+      expect(queue.body.items).toHaveLength(2);
+      expect(queue.body.items[0].carrier.fullName).toBe('CARRIER Test');
+      await admin
+        .get(`/api/admin/payments/${good.body.id}/screenshot`)
+        .expect(200)
+        .expect('Content-Type', 'image/png');
+
+      await admin
+        .post(`/api/admin/payments/${good.body.id}/verify`)
+        .set(CSRF)
+        .send({})
+        .expect(200);
+      // A payment is reviewed once.
+      await admin
+        .post(`/api/admin/payments/${good.body.id}/reject`)
+        .set(CSRF)
+        .send({ reason: 'Too late' })
+        .expect(409);
+      await admin
+        .post(`/api/admin/payments/${bad.body.id}/reject`)
+        .set(CSRF)
+        .send({})
+        .expect(400);
+      const rej = await admin
+        .post(`/api/admin/payments/${bad.body.id}/reject`)
+        .set(CSRF)
+        .send({ reason: 'No such transaction in our Easypaisa account' })
+        .expect(200);
+      expect(rej.body).toMatchObject({ status: 'REJECTED' });
+
+      const s = await carrier.get('/api/payments/summary').expect(200);
+      expect(s.body).toMatchObject({
+        owedPaisa: 13500,
+        paidPaisa: 10000,
+        pendingPaisa: 0,
+        balancePaisa: 3500,
+      });
+      // The carrier is told about both reviews.
+      const inbox = await carrier.get('/api/notifications').expect(200);
+      expect(
+        inbox.body.items.map((n: { kind: string }) => n.kind).sort(),
+      ).toEqual(['PAYMENT_REJECTED', 'PAYMENT_VERIFIED']);
+      // A rejected transaction ID can be sent again.
+      await pay(carrier, 3500, 'TID-1002').expect(201);
+
+      const audit = await admin
+        .get('/api/admin/audit')
+        .query({ targetType: 'PAYMENT' })
+        .expect(200);
+      expect(audit.body.items.map((a: { action: string }) => a.action)).toEqual(
+        expect.arrayContaining(['PAYMENT_VERIFIED', 'PAYMENT_REJECTED']),
+      );
+      const ov = await admin.get('/api/admin/overview').expect(200);
+      expect(ov.body.attention.pendingPayments).toBeGreaterThanOrEqual(1);
+      expect(ov.body.totals.collectedPaisa).toBeGreaterThanOrEqual(10000);
+
+      // Carriers cannot reach the admin routes.
+      await carrier.get('/api/admin/dues').expect(403);
     });
   });
 });

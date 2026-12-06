@@ -27,8 +27,10 @@ export type AdminActionType =
   | 'TRIP_CANCELLED'
   | 'SHIPMENT_CANCELLED'
   | 'SHIPMENT_OTP_RESET'
+  | 'PAYMENT_VERIFIED'
+  | 'PAYMENT_REJECTED'
 
-export type AdminTargetType = 'USER' | 'TRIP' | 'SHIPMENT'
+export type AdminTargetType = 'USER' | 'TRIP' | 'SHIPMENT' | 'PAYMENT'
 
 export interface AdminAction {
   id: string
@@ -175,6 +177,8 @@ export interface AdminOverview {
     allTimeGmvPaisa: number
     allTimeCommissionPaisa: number
     pipelinePaisa: number
+    collectedPaisa: number
+    outstandingPaisa: number
   }
   capacity: { liveCapacityKg: number; liveBookedKg: number }
   series: {
@@ -195,6 +199,48 @@ export interface AdminOverview {
     delivered: number
     payoutPaisa: number
   }[]
-  attention: { otpLocked: number; staleRequests: number; overdueTrips: number }
+  attention: {
+    otpLocked: number
+    staleRequests: number
+    overdueTrips: number
+    pendingPayments: number
+  }
   recentActions: AdminAction[]
+}
+
+export type PaymentParty = {
+  id: string
+  fullName: string
+  businessName: string | null
+  phone: string
+  isActive: boolean
+}
+
+export interface AdminPayment {
+  id: string
+  amountPaisa: number
+  method: 'EASYPAISA' | 'JAZZCASH'
+  transactionRef: string
+  status: 'PENDING' | 'VERIFIED' | 'REJECTED'
+  reviewNote: string | null
+  reviewedAt: string | null
+  createdAt: string
+  carrier: PaymentParty
+  reviewedBy: { id: string; fullName: string } | null
+}
+
+export interface CarrierDue {
+  id: string
+  carrier: PaymentParty
+  owedPaisa: number
+  paidPaisa: number
+  pendingPaisa: number
+  balancePaisa: number
+  deliveredShipments: number
+  lastPaymentAt: string | null
+}
+
+export type PaymentsPage = Page<AdminPayment> & { pendingCount: number }
+export type DuesPage = Page<CarrierDue> & {
+  totals: { owedPaisa: number; paidPaisa: number; pendingPaisa: number; outstandingPaisa: number }
 }

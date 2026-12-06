@@ -11,6 +11,7 @@ import {
   Users,
   X,
   type LucideIcon,
+  Wallet,
 } from 'lucide-react'
 import { BrandMark } from '@/components/domain/Brand'
 import { ListSkeleton } from '@/components/ui/States'
@@ -24,7 +25,7 @@ interface NavItem {
   label: string
   icon: LucideIcon
   end?: boolean
-  badge?: 'attention'
+  badge?: 'attention' | 'payments'
 }
 
 const NAV: { section?: string; items: NavItem[] }[] = [
@@ -37,6 +38,10 @@ const NAV: { section?: string; items: NavItem[] }[] = [
       { to: '/admin/users', label: 'Users', icon: Users },
     ],
   },
+  {
+    section: 'Money',
+    items: [{ to: '/admin/payments', label: 'Payments', icon: Wallet, badge: 'payments' }],
+  },
   { section: 'Governance', items: [{ to: '/admin/audit', label: 'Audit log', icon: ScrollText }] },
 ]
 
@@ -48,6 +53,18 @@ function AttentionBadge() {
     <span className="figures ml-auto min-w-5 rounded-full bg-marigold px-1.5 text-center text-xs text-ink">
       {n}
       <span className="sr-only"> need attention</span>
+    </span>
+  )
+}
+
+function PaymentsBadge() {
+  const { data } = useAdminOverview(30)
+  const n = data?.attention.pendingPayments ?? 0
+  if (!n) return null
+  return (
+    <span className="figures ml-auto min-w-5 rounded-full bg-marigold px-1.5 text-center text-xs text-ink">
+      {n}
+      <span className="sr-only"> to verify</span>
     </span>
   )
 }
@@ -87,6 +104,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                     />
                     {item.label}
                     {item.badge === 'attention' && <AttentionBadge />}
+                    {item.badge === 'payments' && <PaymentsBadge />}
                   </>
                 )}
               </NavLink>

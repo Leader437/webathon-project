@@ -154,3 +154,15 @@ Contract §6. One additive migration `20261207090000_more_cities_direct_bookings
 | Code lock | `otp_locked_until`. A single raw `UPDATE … FROM (SELECT … FOR UPDATE)` counts the wrong code and, on the 5th, sets a 30-minute lock; an expired lock restarts the count. 423 carries `lockedUntil` and `retryAfterSeconds`; the message gives the Karachi clock time. Regenerate and admin reset clear the lock. Legacy rows at 5 attempts get a lock that has already expired. Admin "locked" filters and the attention count use `otp_locked_until > now()`. |
 | Notifications | New `notifications` module and table; the delivery service writes an `OTP_LOCKED` alert for the shipper (not for direct bookings). |
 | Tests | 5 new e2e tests (direct booking incl. carrier quote, check-ins on tracking, 30-min lock + alert + expiry, regenerate lifts the lock, notification ownership); the old 5-attempt test was replaced. Some tests pre-seed attempts to stay under the deliver throttle (20/min). |
+
+## Carrier dues and payments (branch `feature/carrier-payments`)
+
+Contract §7. Migration `20261208090000_carrier_payments` (additive; also widens the `admin_actions.target_type` CHECK).
+
+| Item | What |
+|---|---|
+| Model | Freight is settled between carrier and shipper; the carrier owes the platform the commission on delivered loads. Dues are derived (`commission − verified payments`), never stored. |
+| Carrier | `GET /payments/summary`, `POST /payments` (multipart, screenshot signature-checked like delivery photos, ≤ 1 MB, transaction ID unique among live payments via a partial unique index), own screenshot. |
+| Admin | `GET /admin/dues` (one raw SQL over users × delivered commission × payments, with totals), `GET /admin/payments` (queue, oldest pending first), screenshot, verify/reject. Review is conditional on PENDING and writes the audit row and the carrier notification in one transaction. Overview: `attention.pendingPayments`, `totals.collectedPaisa/outstandingPaisa`. |
+| Config | `PAYMENT_ACCOUNT_TITLE`, `PAYMENT_EASYPAISA_NUMBER`, `PAYMENT_JAZZCASH_NUMBER` (optional). |
+| Tests | 2 new e2e tests (carrier summary, submit, validation, duplicate TID, screenshot ownership; admin dues, queue search, verify, double review 409, reject reason, carrier alerts, resubmitting a rejected TID, audit, overview). |

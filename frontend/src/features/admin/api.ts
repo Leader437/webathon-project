@@ -9,8 +9,10 @@ import type {
   AdminTripDetail,
   AdminUser,
   AdminUserDetail,
+  DuesPage,
   OverviewRange,
   Page,
+  PaymentsPage,
 } from './types'
 
 type Query = Record<string, string | number | undefined>
@@ -89,3 +91,29 @@ export const useAdminResetOtp = (id: string) =>
 
 export const adminProofUrl = (id: string) =>
   `${import.meta.env.VITE_API_BASE_URL ?? '/api'}/admin/shipments/${id}/proof`
+
+export const useAdminDues = (q: Query) =>
+  useQuery({
+    queryKey: adminKeys.list('dues', q),
+    queryFn: ({ signal }) => http.get<DuesPage>('/admin/dues', { query: q, signal }),
+    placeholderData: keepPreviousData,
+  })
+
+export const useAdminPayments = (q: Query) =>
+  useQuery({
+    queryKey: adminKeys.list('payments', q),
+    queryFn: ({ signal }) => http.get<PaymentsPage>('/admin/payments', { query: q, signal }),
+    placeholderData: keepPreviousData,
+  })
+
+export function useReviewPayment() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { id: string; verdict: 'verify' | 'reject'; text?: string }) =>
+      http.post(
+        `/admin/payments/${v.id}/${v.verdict}`,
+        v.verdict === 'verify' ? { note: v.text || undefined } : { reason: v.text },
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: adminKeys.all }),
+  })
+}

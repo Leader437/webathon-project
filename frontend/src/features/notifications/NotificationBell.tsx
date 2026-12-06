@@ -1,19 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, ShieldAlert } from 'lucide-react'
+import { Bell, CircleCheck, CircleX, ShieldAlert } from 'lucide-react'
 import { formatAgo } from '@/lib/format'
 import type { AppNotification } from '@/types/api'
 import { useMarkRead, useNotifications } from './api'
 
+const KIND = {
+  OTP_LOCKED: { icon: ShieldAlert, tone: 'bg-chili-50 text-chili' },
+  PAYMENT_VERIFIED: { icon: CircleCheck, tone: 'bg-lacquer-50 text-lacquer' },
+  PAYMENT_REJECTED: { icon: CircleX, tone: 'bg-chili-50 text-chili' },
+} as const
+
+function linkFor(n: AppNotification): string | null {
+  if (n.kind === 'PAYMENT_VERIFIED' || n.kind === 'PAYMENT_REJECTED') return '/app/payments'
+  return n.shipmentId ? `/app/shipments/${n.shipmentId}` : null
+}
+
 function Item({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
   const markRead = useMarkRead()
+  const { icon: Icon, tone } = KIND[n.kind] ?? KIND.OTP_LOCKED
   const body = (
     <>
       <span
         aria-hidden="true"
-        className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-full ${n.read ? 'bg-ink/5 text-muted' : 'bg-chili-50 text-chili'}`}
+        className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-full ${n.read ? 'bg-ink/5 text-muted' : tone}`}
       >
-        <ShieldAlert className="size-4" />
+        <Icon className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block text-sm ${n.read ? 'font-medium' : 'font-bold'}`}>{n.title}</span>
@@ -30,8 +42,9 @@ function Item({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
     if (!n.read) markRead.mutate(n.id)
     onOpen()
   }
-  return n.shipmentId ? (
-    <Link to={`/app/shipments/${n.shipmentId}`} onClick={open} className={cls}>
+  const to = linkFor(n)
+  return to ? (
+    <Link to={to} onClick={open} className={cls}>
       {body}
     </Link>
   ) : (

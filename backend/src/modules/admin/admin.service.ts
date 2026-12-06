@@ -604,7 +604,10 @@ export class AdminService {
 
   async audit(
     q: AdminAuditQuery,
-    target?: { targetType: 'USER' | 'TRIP' | 'SHIPMENT'; targetId: string },
+    target?: {
+      targetType: 'USER' | 'TRIP' | 'SHIPMENT' | 'PAYMENT';
+      targetId: string;
+    },
   ) {
     const { page, pageSize, skip, take } = pageArgs(q);
     const where: Prisma.AdminActionWhereInput = target
@@ -657,7 +660,7 @@ export class AdminService {
         rows.filter((r) => r.targetType === type).map((r) => r.targetId),
       ),
     ];
-    const [users, trips, shipments] = await Promise.all([
+    const [users, trips, shipments, payments] = await Promise.all([
       ids('USER').length
         ? this.prisma.user.findMany({
             where: { id: { in: ids('USER') } },
@@ -683,6 +686,17 @@ export class AdminService {
             select: { id: true, referenceCode: true },
           })
         : [],
+      ids('PAYMENT').length
+        ? this.prisma.carrierPayment.findMany({
+            where: { id: { in: ids('PAYMENT') } },
+            select: {
+              id: true,
+              amountPaisa: true,
+              transactionRef: true,
+              carrier: { select: { fullName: true } },
+            },
+          })
+        : [],
     ]);
     const out = new Map<string, string>();
     for (const u of users) out.set(u.id, u.fullName);
@@ -694,6 +708,11 @@ export class AdminService {
       );
     }
     for (const s of shipments) out.set(s.id, s.referenceCode);
+    for (const p of payments)
+      out.set(
+        p.id,
+        `Rs ${Math.round(p.amountPaisa / 100).toLocaleString('en-PK')} · ${p.transactionRef} · ${p.carrier.fullName}`,
+      );
     return out;
   }
 }

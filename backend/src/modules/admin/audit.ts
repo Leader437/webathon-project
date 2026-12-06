@@ -5,9 +5,11 @@ export type AdminActionType =
   | 'USER_REACTIVATED'
   | 'TRIP_CANCELLED'
   | 'SHIPMENT_CANCELLED'
-  | 'SHIPMENT_OTP_RESET';
+  | 'SHIPMENT_OTP_RESET'
+  | 'PAYMENT_VERIFIED'
+  | 'PAYMENT_REJECTED';
 
-export type AdminTargetType = 'USER' | 'TRIP' | 'SHIPMENT';
+export type AdminTargetType = 'USER' | 'TRIP' | 'SHIPMENT' | 'PAYMENT';
 
 type Db = Pick<Prisma.TransactionClient, 'adminAction'>;
 

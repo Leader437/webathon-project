@@ -8,6 +8,7 @@ import {
   PackageSearch,
   Route as RouteIcon,
   UserRound,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { useLogout, useMe } from '@/features/auth/api'
@@ -30,6 +31,7 @@ const NAV: Record<AppRole, NavItem[]> = {
     { to: '/app', label: 'Home', icon: Home, end: true },
     { to: '/app/my-trips', label: 'Trips', icon: RouteIcon },
     { to: '/app/requests', label: 'Requests', icon: Inbox, badge: 'requests' },
+    { to: '/app/payments', label: 'Dues', icon: Wallet },
     { to: '/app/account', label: 'Account', icon: UserRound },
   ],
   SHIPPER: [
@@ -148,7 +150,7 @@ export function AppShell() {
       {/* Mobile bottom tabs */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-dust bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-dust bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {items.map((item) => (
           <NavLink

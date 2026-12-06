@@ -680,6 +680,30 @@ export const handlers = [
     s.lockedUntil = null
     return HttpResponse.json({ otpCode: s.otpCode })
   }),
+  // Platform dues: commission on the carrier's delivered loads (payments are not stored in mock mode).
+  rest.get(`${API}/payments/summary`, () => {
+    const u = me()
+    const owed = db.shipments
+      .filter(
+        (s) =>
+          s.status === 'DELIVERED' && db.trips.find((t) => t.id === s.tripId)?.carrierId === u?.id,
+      )
+      .reduce((sum, s) => sum + s.pricing.commissionPaisa, 0)
+    return HttpResponse.json({
+      owedPaisa: owed,
+      paidPaisa: 0,
+      pendingPaisa: 0,
+      balancePaisa: owed,
+      deliveredShipments: 0,
+      commissionBps: 500,
+      payTo: {
+        accountTitle: 'WapsiLoad (demo)',
+        easypaisa: '0345 0000000',
+        jazzcash: '0300 0000000',
+      },
+      payments: [],
+    })
+  }),
   rest.get(`${API}/notifications`, () => HttpResponse.json(inbox())),
   rest.post(`${API}/notifications/read-all`, () => {
     db.notifications.forEach((n) => n.userId === me()?.id && (n.read = true))

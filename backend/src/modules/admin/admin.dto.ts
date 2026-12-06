@@ -92,8 +92,8 @@ export class AdminShipmentsQuery extends PageQuery {
 
 export class AdminAuditQuery extends PageQuery {
   @IsOptional()
-  @IsIn(['USER', 'TRIP', 'SHIPMENT'])
-  targetType?: 'USER' | 'TRIP' | 'SHIPMENT';
+  @IsIn(['USER', 'TRIP', 'SHIPMENT', 'PAYMENT'])
+  targetType?: 'USER' | 'TRIP' | 'SHIPMENT' | 'PAYMENT';
 }
 
 export class ReasonDto {

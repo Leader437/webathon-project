@@ -80,3 +80,14 @@ Chronological, newest last. Each entry: date, session summary, verification, nex
 
 **Verification**
 - Browser against a local database: lock countdown and alert as shipper, check-ins on shipment and tracking pages, admin locked list; as a new carrier: post trip with typed city/truck filtering (new city Gwadar), then a direct booking with live price, landing on the accepted shipment with its code. This found that `/pricing/quote` was shipper-only; fixed and covered by e2e.
+
+## 2026-12-06 — Carrier dues and payments (branch `feature/carrier-payments`)
+
+**Done**
+- Carriers get a **Dues** page: what they owe (commission on delivered loads), where to send it (Easypaisa / JazzCash from env), a form for amount, transaction ID and receipt screenshot (compressed in the browser), and their payment history with status and the admin's note.
+- Admin **Payments** page (sidebar "Money"): outstanding / collected / awaiting review / total commission tiles, "Dues by carrier" table, and a review queue; opening a payment shows the screenshot with Verify / Reject. Sidebar badge and an overview "Payments to verify" alert.
+- Carrier and shipper home dashboards restyled with the admin panel's Governex-inspired card system: night hero card with trend line, KPI tiles with count-up, area chart for monthly earnings, cards for open trips and recent shipments. Carrier home also shows dues.
+- Docs: API_CONTRACT §7, DATABASE_DESIGN, ENVIRONMENT_VARIABLES, KNOWN_ISSUES KI-22/23, checklist OPT-10, BACKEND_LOG.
+
+**Verification**
+- Backend e2e 34/34. Browser against a local database: carrier dashboard + Dues page (phone width), payment submitted with a real PNG, admin dues table, review dialog with the screenshot, verify → collected updated and carrier dropped off the owing list; shipper home at 1280 px.

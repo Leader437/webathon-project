@@ -425,3 +425,39 @@ The frontend polls `/notifications` every 30 s.
 
 ### Cities
 51 more cities across all provinces, GB and AJK (76 in total), added by migration `20261207090000_more_cities_direct_bookings_otp_lockout`.
+
+## 7. Carrier dues and payments
+
+Carriers and shippers settle freight between themselves. A carrier owes the platform the **commission** (`commissionPaisa`, `PLATFORM_COMMISSION_BPS`) on each of their DELIVERED shipments, and pays it by Easypaisa or JazzCash. An admin checks the screenshot and verifies or rejects the payment.
+
+`balance = sum(commission of delivered loads) − sum(VERIFIED payments)`; PENDING payments are shown apart and do not reduce it.
+
+### Carrier (role CARRIER)
+| Method | Path | Request | 2xx response |
+|---|---|---|---|
+| GET | `/payments/summary` | — | `{ owedPaisa, paidPaisa, pendingPaisa, balancePaisa, deliveredShipments, commissionBps, payTo: { accountTitle, easypaisa, jazzcash } (strings or null), payments: CarrierPayment[] (latest 50) }` |
+| POST | `/payments` | `multipart/form-data`: `amountPaisa` (int ≥ 100), `method` EASYPAISA\|JAZZCASH, `transactionRef` (6–40 `[A-Za-z0-9-]`, stored upper-case), `screenshot` (JPEG/PNG/WebP, ≤ 1 MB, signature checked) | 201 `CarrierPayment` (PENDING). 409 `ALREADY_EXISTS` if the same method + transaction ID is already pending or verified. 10/min. |
+| GET | `/payments/:id/screenshot` | — | image bytes (own payments only, 403 otherwise) |
+
+```ts
+interface CarrierPayment { id: string; amountPaisa: number; method: 'EASYPAISA' | 'JAZZCASH';
+  transactionRef: string; status: 'PENDING' | 'VERIFIED' | 'REJECTED'; reviewNote: string | null;
+  reviewedAt: string | null; createdAt: string }
+```
+
+### Admin (role ADMIN)
+| Method | Path | Request | 2xx response |
+|---|---|---|---|
+| GET | `/admin/dues` | `page`, `pageSize`, `q` (name, business, mobile), `show` owing (default) \| all | `Page<CarrierDue> & { totals: { owedPaisa, paidPaisa, pendingPaisa, outstandingPaisa } }`, biggest balance first |
+| GET | `/admin/payments` | `page`, `pageSize`, `q` (TID, carrier name, mobile), `status` | `Page<AdminPayment> & { pendingCount }`; oldest first when `status=PENDING` |
+| GET | `/admin/payments/:id/screenshot` | — | image bytes |
+| POST | `/admin/payments/:id/verify` | `{ note?: string (≤ 300) }` | `CarrierPayment` (VERIFIED) |
+| POST | `/admin/payments/:id/reject` | `{ reason: string (3–300) }` | `CarrierPayment` (REJECTED); the carrier sees the reason |
+
+Review is conditional on PENDING (409 `INVALID_STATE` if already reviewed), writes an `admin_actions` row (`PAYMENT_VERIFIED` / `PAYMENT_REJECTED`, target type `PAYMENT`) and a notification to the carrier (`PAYMENT_VERIFIED` / `PAYMENT_REJECTED`) in the same transaction.
+
+```ts
+type CarrierDue = { id; carrier: Party; owedPaisa; paidPaisa; pendingPaisa; balancePaisa; deliveredShipments; lastPaymentAt: string | null }
+type AdminPayment = CarrierPayment & { carrier: Party; reviewedBy: { id; fullName } | null }
+```
+`AdminOverview` gains `attention.pendingPayments` and `totals.collectedPaisa` / `totals.outstandingPaisa`. `AppNotification.kind` gains `PAYMENT_VERIFIED` and `PAYMENT_REJECTED`.

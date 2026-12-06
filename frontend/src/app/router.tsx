@@ -117,6 +117,10 @@ export const router = createBrowserRouter([
                 path: 'requests',
                 element: page(() => import('@/features/trips/RequestsPage'), 'RequestsPage'),
               },
+              {
+                path: 'payments',
+                element: page(() => import('@/features/payments/PaymentsPage'), 'PaymentsPage'),
+              },
             ],
           },
         ],
@@ -154,6 +158,10 @@ export const router = createBrowserRouter([
             element: page(() => import('@/features/admin/DetailPages'), 'ShipmentDetailPage'),
           },
           { path: 'audit', element: page(() => import('@/features/admin/ListPages'), 'AuditPage') },
+          {
+            path: 'payments',
+            element: page(() => import('@/features/admin/PaymentsAdminPage'), 'PaymentsAdminPage'),
+          },
         ],
       },
     ],

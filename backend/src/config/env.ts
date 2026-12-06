@@ -19,6 +19,12 @@ export interface AppConfig {
   authRateLimit: number;
   enableSwagger: boolean;
   logLevel: 'error' | 'warn' | 'info' | 'debug';
+  /** Where carriers send platform dues; null fields are shown as "ask support". */
+  payTo: {
+    accountTitle: string | null;
+    easypaisa: string | null;
+    jazzcash: string | null;
+  };
 }
 
 let cached: AppConfig | null = null;
@@ -104,6 +110,11 @@ export function loadConfig(): AppConfig {
       (env.ENABLE_SWAGGER ?? (nodeEnv === 'production' ? 'false' : 'true')) ===
       'true',
     logLevel,
+    payTo: {
+      accountTitle: env.PAYMENT_ACCOUNT_TITLE?.trim() || null,
+      easypaisa: env.PAYMENT_EASYPAISA_NUMBER?.trim() || null,
+      jazzcash: env.PAYMENT_JAZZCASH_NUMBER?.trim() || null,
+    },
   };
 
   if (errors.length) {
