@@ -40,3 +40,15 @@ Chronological, newest last. Each entry: date, session summary, verification, nex
 - Verified: `npm run typecheck`, `npm run lint`, `npm test` (5 passed), `npm run build` all succeed.
 - Disk: C: was full (0 GB); cleared the npm cache (7.9 GB, re-downloadable) to install.
 - A local, uncommitted `backend/` folder exists on Laptop A from an interrupted scaffold; it is not part of the repo (backend is owned by Laptop B).
+
+## 2026-12-06 11:20 PKT — Frontend MVP built and verified (Phase 3)
+
+- Pages: landing, login, register, carrier dashboard, post trip (suggested rate), my trips, manage trip, requests, shipper dashboard, search, trip detail + booking, my shipments, shipment detail, public tracking, account, 404 + route error boundary. Route-level code splitting; role guards (`RequireAuth role=…`).
+- API layer: `lib/http.ts` + TanStack Query hooks per feature; 401 anywhere clears the session; mutations invalidate trips/shipments/dashboard/search.
+- Mock API (`src/mocks`, MSW): in-memory implementation of API_CONTRACT (capacity check on accept, OTP issued on accept and shown only to the shipper, check-in moves PICKED_UP → IN_TRANSIT, delivery needs OTP + photo). Only loaded in dev with `--mode mock` or `VITE_ENABLE_MSW=true`; verified absent from the production bundle.
+- Browser verification (mock mode, 1024 px and 375 px): login validation; carrier posts a trip (truck type fills capacity, suggested rate applied); shipper searches Lahore → Karachi, opens the trip, requests 800 kg; carrier sees the request badge and hatched pending load, accepts, marks picked up, starts the trip, checks in at Multan; the delivery dialog validates the code; the public tracking page shows route, check-ins and history with no phone numbers or code; shipper dashboard, my shipments, account, role redirect and 404 checked.
+- Fixed during verification: earnings chart bars collapsed to 0 height; mock invented earnings history (now only real payouts, with an empty-state line); search form controls squeezed at 1024 px (split into route row + options row); "Back to results" dropped the date (result links now carry the full query); trip-row links had no accessible name; mock login now survives reloads.
+- Tests (Vitest, 16 passing): format utils, LoadBar meter, OtpInput typing/paste, login validation + server error + `next` redirect + role guard, and an API lifecycle test against the mock (request → accept → pickup → start → check-in → wrong OTP rejected → delivered; capacity race → `CAPACITY_EXCEEDED`; no session → 401).
+- Checks: `npm run typecheck` ✓, `npm run lint` ✓ (0 errors, 7 accepted warnings, KI-15), `npm test` ✓, `npm run build` ✓ (main chunk 118 kB gzip).
+- Skills: `frontend-design` for product UI; `design-taste-frontend` rules for the landing page, applied by hand (its gate scripts not run: deadline).
+- Not done: Playwright e2e, Urdu web font, real-device photo check (KI-12 – KI-14).

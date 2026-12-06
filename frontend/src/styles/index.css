@@ -18,6 +18,7 @@
   --color-muted: #5b6b65;
 
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
 
   /* Major-third scale, base 16px */
   --text-xs: 0.8rem;
@@ -80,4 +81,26 @@
       transition-duration: 1ms !important;
     }
   }
+}
+
+/* Landing: the hero enters once on load. */
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-enter {
+  animation: enter-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.hero-enter-late {
+  animation: enter-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+}
+.font-urdu {
+  font-family: var(--font-urdu);
+  line-height: 1.9;
 }

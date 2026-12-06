@@ -200,3 +200,23 @@ Figures: always label estimates ("estimated", "~"). Currency `Rs 7,200`; weights
 | Grid of identical rounded result cards with shadows | SaaS card kit | Divided list rows led by the route line; radius varies by hierarchy |
 | Hero = big stat + gradient | Default hero | Hero = the product's own mechanism: a live route with a truck bed filling |
 | Truck-art patterns everywhere | Kitsch, noisy for daily use | One restrained marigold scallop edge on the brand mark / hero truck bed only |
+
+## 12. Implementation record (frontend, 2026-12-06)
+
+Where each guideline lives in code (`frontend/src`):
+
+| Guideline | Implementation |
+|---|---|
+| Tokens (§2) | `styles/index.css` `@theme`: ink, limewash, sheet, lacquer, marigold (cargo), cobalt (route), chili, dust, muted; radii control 6 / panel 10 / sheet 16 / bed 3; Archivo variable with `.font-display` (wdth 125) and `.figures` (wdth 87, tabular) |
+| LoadBar (§3) | `components/domain/LoadBar.tsx` — `role="meter"`, booked solid marigold, pending hatched, 500 kg ticks, legend |
+| RouteLine (§3) | `components/domain/RouteLine.tsx` — inline and vertical; booked segment in cobalt; Urdu names; passed/current stops for tracking |
+| Price honesty (§10) | `components/domain/PriceBreakdown.tsx` — every full-truck figure labelled "estimated" |
+| OTP + photo proof | `components/domain/OtpInput.tsx`, `features/shipments/DeliverDialog.tsx`, `lib/image.ts` (≤ 1 MB JPEG) |
+| States (§6) | `components/ui/States.tsx` — Skeleton/ListSkeleton, EmptyState (always with a next action), ErrorState (maps API error codes to copy, retry) |
+| Forms (§8) | `components/ui/Field.tsx` (label `htmlFor`, `aria-invalid`, `aria-describedby`), RHF + Zod schemas per page, server `details.fields` mapped onto fields (`lib/validation.ts`) |
+| Layout (§4) | `layouts/AppShell.tsx` — 248 px rail on desktop, top bar + bottom tabs on mobile, skip link; `layouts/AuthLayout.tsx` |
+| Dialogs | `components/ui/Dialog.tsx` — native `<dialog>` (focus trap + Esc), bottom sheet on mobile |
+| Motion (§7) | Landing hero entrance and one load-bar fill moment; `prefers-reduced-motion` disables both |
+| Cold start (KI-1) | `app/guards.tsx` BootScreen adds a "server waking" line after 4 s |
+
+Landing page: built with the `design-taste-frontend` rules applied by hand (one idea per section, a hard fact on the first screen, real product UI rather than illustration); the skill's scripted finish gate was not run because of the deadline. Product UI follows `frontend-design`.

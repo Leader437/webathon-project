@@ -10,14 +10,14 @@ Rules: a task is `[x]` only after its behaviour is implemented **and** tested (a
 |---|---|---|---|
 | 1 Requirements & planning | 19 | 19 | 100 % |
 | 2 Architecture & DB design | 2 | 14 | 14 % |
-| 3 UI/UX & frontend | 0 | 38 | 0 % |
+| 3 UI/UX & frontend | 33 | 36 | 92 % |
 | 4 Backend & database | 0 | 47 | 0 % |
 | 5 Integration | 0 | 11 | 0 % |
 | 6 Testing & QA | 0 | 16 | 0 % |
 | 7 Production prep | 0 | 10 | 0 % |
 | 8 CI/CD | 0 | 8 | 0 % |
 | 9 Deploy & verify | 0 | 9 | 0 % |
-| **Overall (MVP)** | **21** | **172** | **12 %** |
+| **Overall (MVP)** | **54** | **170** | **32 %** |
 
 Optional items (section 10) are excluded from the overall percentage.
 
@@ -65,52 +65,52 @@ Optional items (section 10) are excluded from the overall percentage.
 ## Phase 3 — UI/UX & frontend development
 
 Foundation
-- [ ] 3.1 Tailwind theme tokens + CSS variables (colours, type scale, spacing, radius)
-- [ ] 3.2 Fonts self-hosted (Archivo variable, Noto Nastaliq Urdu subset)
-- [ ] 3.3 `lib/http.ts` (credentials, X-Requested-With, ApiError, 401→refresh→retry)
-- [ ] 3.4 Query client + providers + router with route groups and guards
-- [ ] 3.5 MSW handlers mirroring API contract (dev + tests)
-- [ ] 3.6 Formatting utils: money (paisa→Rs), weight, dates (Asia/Karachi), phone
+- [x] 3.1 Tailwind theme tokens + CSS variables (colours, type scale, spacing, radius)
+- [ ] 3.2 Fonts self-hosted (Archivo variable, Noto Nastaliq Urdu subset) — Archivo self-hosted (@fontsource); Urdu uses system Nastaliq fallback, Noto subset not added
+- [x] 3.3 `lib/http.ts` (credentials, X-Requested-With, ApiError, 401→refresh→retry) — no refresh in MVP (API_CONTRACT): 401 clears session → login
+- [x] 3.4 Query client + providers + router with route groups and guards
+- [x] 3.5 MSW handlers mirroring API contract (dev + tests)
+- [x] 3.6 Formatting utils: money (paisa→Rs), weight, dates (Asia/Karachi), phone
 
 UI primitives
-- [ ] 3.7 Button, IconButton, Link styles (focus rings, loading state)
-- [ ] 3.8 Input, Textarea, NumberInput with suffix/prefix, PhoneInput (+92)
-- [ ] 3.9 CityPicker combobox (keyboard accessible)
-- [ ] 3.10 Dialog + bottom Sheet (focus trap, return focus)
-- [ ] 3.11 Toast system (live region)
-- [ ] 3.12 Skeleton, EmptyState, ErrorState, StatusPill, Tabs
+- [x] 3.7 Button, IconButton, Link styles (focus rings, loading state)
+- [x] 3.8 Input, Textarea, NumberInput with suffix/prefix, PhoneInput (+92)
+- [x] 3.9 CityPicker combobox (keyboard accessible) — native `<select>` (keyboard accessible); no custom combobox
+- [x] 3.10 Dialog + bottom Sheet (focus trap, return focus)
+- [x] 3.11 Toast system (live region)
+- [x] 3.12 Skeleton, EmptyState, ErrorState, StatusPill, Tabs
 
 Domain components
-- [ ] 3.13 LoadBar (booked/pending/free, role=meter, sizes, accept animation)
-- [ ] 3.14 RouteLine (segment highlight, Urdu names, tracking mode, vertical/horizontal)
-- [ ] 3.15 StatusTimeline
-- [ ] 3.16 PriceBreakdown (estimate labelling)
-- [ ] 3.17 RatingStars (display + input)
-- [ ] 3.18 OtpInput (6 boxes, paste, auto-advance)
-- [ ] 3.19 PhotoCapture with client-side compression (≤ 1 MB)
+- [x] 3.13 LoadBar (booked/pending/free, role=meter, sizes, accept animation)
+- [x] 3.14 RouteLine (segment highlight, Urdu names, tracking mode, vertical/horizontal)
+- [x] 3.15 StatusTimeline
+- [x] 3.16 PriceBreakdown (estimate labelling)
+- [-] 3.17 RatingStars (display + input) — cut for deadline (PARALLEL_WORK: ratings)
+- [x] 3.18 OtpInput (6 boxes, paste, auto-advance)
+- [ ] 3.19 PhotoCapture with client-side compression (≤ 1 MB) — built (canvas JPEG ≤ 1 MB); not yet verified with a real phone camera
 
 Layouts
-- [ ] 3.20 PublicLayout, AuthLayout
-- [ ] 3.21 AppShell: desktop rail + mobile bottom tabs per role, badges
-- [ ] 3.22 Cold-start "server waking" indicator
+- [x] 3.20 PublicLayout, AuthLayout
+- [x] 3.21 AppShell: desktop rail + mobile bottom tabs per role, badges
+- [ ] 3.22 Cold-start "server waking" indicator — built (BootScreen hint after 4 s); not yet seen against a sleeping Render instance
 
 Pages
-- [ ] 3.23 Register (role choice) + Login
-- [ ] 3.24 Carrier: Trucks list + add/edit
-- [ ] 3.25 Carrier: Post return trip stepper with suggested rate
-- [ ] 3.26 Carrier: My trips (tabs, load bars)
-- [ ] 3.27 Carrier: Manage trip (requests, booked, start, check-in, deliver dialog)
-- [ ] 3.28 Carrier: All pending requests
-- [ ] 3.29 Shipper: Find space (search form + results)
-- [ ] 3.30 Shipper: Trip detail + request booking form
-- [ ] 3.31 Shipper: My shipments
-- [ ] 3.32 Shipment detail (shipper: code + share link + rating; carrier view)
-- [ ] 3.33 Public tracking page
-- [ ] 3.34 Carrier dashboard (earnings, load factor, chart)
-- [ ] 3.35 Shipper dashboard (savings, active)
-- [ ] 3.36 Account (profile, password, log out) + public profile
-- [ ] 3.37 Landing page (via `design-taste-frontend`)
-- [ ] 3.38 404 + route error boundaries
+- [x] 3.23 Register (role choice) + Login
+- [-] 3.24 Carrier: Trucks list + add/edit — cut for deadline (truck details live on the trip)
+- [x] 3.25 Carrier: Post return trip stepper with suggested rate — single-page form, not a stepper
+- [x] 3.26 Carrier: My trips (tabs, load bars)
+- [x] 3.27 Carrier: Manage trip (requests, booked, start, check-in, deliver dialog)
+- [x] 3.28 Carrier: All pending requests
+- [x] 3.29 Shipper: Find space (search form + results)
+- [x] 3.30 Shipper: Trip detail + request booking form
+- [x] 3.31 Shipper: My shipments
+- [x] 3.32 Shipment detail (shipper: code + share link + rating; carrier view) — rating part cut
+- [x] 3.33 Public tracking page
+- [x] 3.34 Carrier dashboard (earnings, load factor, chart)
+- [x] 3.35 Shipper dashboard (savings, active)
+- [x] 3.36 Account (profile, password, log out) + public profile — profile + log out; password change and public profile cut
+- [x] 3.37 Landing page (via `design-taste-frontend`) — tasteskill rules applied by hand; its finish gate was not run (deadline)
+- [x] 3.38 404 + route error boundaries
 
 ## Phase 4 — Backend & database development
 

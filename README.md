@@ -77,9 +77,10 @@ npm run dev                   # http://localhost:5173 (proxies /api → :3000)
 | backend | `npm run test` / `npm run test:e2e` | Unit / end-to-end tests |
 | backend | `npx prisma migrate dev --name <change>` | Create + apply a migration |
 | backend | `npx prisma studio` | Browse the database |
-| frontend | `npm run dev` | Vite dev server |
+| frontend | `npm run dev` | Vite dev server (proxies `/api` → backend on :3000) |
+| frontend | `npm run dev:mock` | Vite dev server with the in-memory mock API (no backend needed). Seeded mock accounts are listed in `frontend/src/mocks/handlers.ts` |
 | frontend | `npm run lint` / `npm run typecheck` | Static checks |
-| frontend | `npm run test` | Vitest |
+| frontend | `npm run test` | Vitest (components, login + route guards, full booking lifecycle against the mock contract) |
 | frontend | `npm run build` | Production build to `dist/` |
 
 ## Testing

@@ -1,6 +1,6 @@
 # WapsiLoad — Known Issues, Limitations & Workarounds
 
-No application code exists yet, so there are no bugs. The items below are **known limitations of the planned design** and risks to track.
+Items KI-1 – KI-9 are **known limitations of the design**. KI-10 onwards are open items in the built frontend.
 
 | ID | Type | Description | Impact | Workaround / plan |
 |---|---|---|---|---|
@@ -13,3 +13,10 @@ No application code exists yet, so there are no bugs. The items below are **know
 | KI-7 | Architecture | Client IP seen by the API comes via Vercel and Render proxies. | Rate limiting per IP may be less precise. | `trust proxy` + `X-Forwarded-For`; per-user limits on sensitive endpoints. |
 | KI-8 | Product | No online payments (pending Q1); commission is recorded, not collected. | Business model not enforced in MVP. | OPT-6. |
 | KI-9 | Product | Location check-ins are manual/city-level, not continuous GPS. | Tracking granularity is per check-in. | Geolocation-assisted check-in to nearest city. |
+| KI-10 | Frontend / mock | Mock mode (`npm run dev:mock`) keeps data in memory: a full page reload resets trips and shipments (the login survives via sessionStorage). Delivery-proof photos are not served by the mock. | Demo data is lost on reload in mock mode only. | Navigate inside the app; the real backend persists everything. |
+| KI-11 | Frontend | Not yet run against the real backend (`feature/backend`). Contract drift is possible. | Integration bugs may appear. | Phase 5: run `npm run dev` with the backend on :3000 and walk J1–J6. |
+| KI-12 | Frontend testing | No Playwright e2e suite (deadline). Coverage = Vitest: LoadBar, OtpInput, login + route guards, full booking lifecycle (accept, capacity, OTP, delivery) against the mock. | Browser-level regressions caught only by manual checks. | Add Playwright for J1–J6 after the MVP. |
+| KI-13 | Frontend | Urdu city names use the system Nastaliq/Naskh font; no self-hosted Noto Nastaliq subset. | Urdu may render in a different face per device. | Add a subset `@font-face` later. |
+| KI-14 | Frontend | Photo compression and the cold-start hint are built but unverified on a real phone camera / a sleeping Render instance. | Edge cases may show up in the demo. | Check both on the deployed build. |
+| KI-15 | Tooling | Linter is oxlint (template default), not ESLint. 7 warnings remain: React Fast Refresh `only-export-components` (router, Button, Toast, States) and React Compiler `incompatible-library` for RHF `watch()` (3 forms). | None at runtime. | Accepted; split files if Fast Refresh misbehaves. |
+| KI-16 | Deploy | `frontend/vercel.json` still points `/api/*` at the placeholder `RENDER-SERVICE-NAME.onrender.com`. | Production API calls fail until replaced. | Replace with the real Render host at deploy time. |

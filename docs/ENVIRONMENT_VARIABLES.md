@@ -33,7 +33,7 @@ All `VITE_*` variables are embedded in the browser bundle and are therefore **pu
 | Variable | Required | Secret | Example placeholder | Purpose |
 |---|:-:|:-:|---|---|
 | `VITE_API_BASE_URL` | – | No (public) | `/api` | API base path. Default `/api` (Vite proxy locally, Vercel rewrite in production) |
-| `VITE_ENABLE_MSW` | – | No (public) | `false` | Use mock API handlers in development (Phase 3) |
+| `VITE_ENABLE_MSW` | – | No (public) | `false` | `true` = serve the in-memory mock API (MSW) in `npm run dev`. Only honoured in dev builds; production builds never include the mocks. `npm run dev:mock` (`vite --mode mock`) enables mocks without setting this. |
 | `DEV_API_PROXY_TARGET` | – | No (build-time only, not exposed) | `http://localhost:3000` | Read by `vite.config.ts` for the local `/api` proxy |
 
 ## CI (GitHub Actions)
