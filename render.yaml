@@ -14,12 +14,14 @@ services:
     buildCommand: npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy
     startCommand: node dist/main.js
     healthCheckPath: /api/health
-    autoDeployTrigger: checksPass
+    # Deploy on every push to main. Switch to `checksPass` once a CI workflow exists
+    # (with no checks configured, `checksPass` would leave deploys waiting).
+    autoDeployTrigger: commit
     buildFilter:
       paths: ["backend/**"]
     envVars:
-      - key: NODE_VERSION
-        value: "20"
+      - key: NODE_VERSION # Node 20 is end-of-life; matches root .nvmrc
+        value: "24"
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL # Neon pooled URL (no pgbouncer=true)
@@ -36,3 +38,7 @@ services:
         value: "true"
       - key: LOG_LEVEL
         value: info
+      # Requests reach the API via Vercel and Render proxies, so many users can share one
+      # apparent IP; 60 register/login attempts per minute avoids locking out a busy demo.
+      - key: AUTH_RATE_LIMIT
+        value: "60"

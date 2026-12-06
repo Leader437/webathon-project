@@ -1,6 +1,6 @@
 # Backend Log (Laptop B)
 
-_Last updated: 2026-12-06 11:20 PKT · branch `feature/backend`_
+_Last updated: 2026-12-06 · merged into `main` (feature/backend deleted)_
 
 Per [PARALLEL_WORK.md](PARALLEL_WORK.md) this is the only shared-folder doc the backend laptop writes. Items marked **→ shared docs** should be copied into the owning doc by Laptop A at integration.
 
@@ -62,15 +62,18 @@ See `backend/.env.example`. Changes vs the planned table:
 | `DATABASE_URL` | **Do not add `pgbouncer=true`.** Measured: with it every query took ~1.3 s from Pakistan vs ~0.24 s without (Prisma disables prepared statements and adds round trips). Neon's pooler supports prepared statements, so the flag is unnecessary. |
 | `JWT_ACCESS_TTL` | Default `7d` (MVP single cookie, no refresh token). |
 | `REFRESH_TOKEN_TTL_DAYS`, `ENABLE_SWAGGER` | Not used in MVP (cut). |
-| `AUTH_RATE_LIMIT` | **New**, optional. Register/login attempts per minute per client (default 10). |
+| `AUTH_RATE_LIMIT` | **New**, optional. Register/login attempts per minute per client (default 10; Render sets 60). |
 | `DEMO_PASSWORD` | **New**, optional, seed only. |
 
 ## Render (→ shared docs: CICD_ARCHITECTURE.md §6, DEPLOYMENT_GUIDE.md)
 
-`render.yaml` at the repo root. Two deliberate differences from the plan:
+`render.yaml` at the repo root. Deliberate differences from the plan:
 
 1. **Region `ohio`, not `singapore`.** The Neon project is in AWS `us-east-2`; a Singapore service would add ~250 ms to every query.
 2. **Build uses `npm ci --include=dev`.** The Nest CLI and Prisma CLI are devDependencies, and `NODE_ENV=production` would otherwise skip them and break the build.
+3. **`NODE_VERSION` 24**, not 20: Node 20 is end-of-life (April 2026); 24 matches the root `.nvmrc`. Backend `engines` is `>=22`.
+4. **`autoDeployTrigger: commit`**, not `checksPass`: the repo has no CI workflow yet, so there are no checks to wait for. Switch back once `.github/workflows/ci.yml` exists.
+5. **`AUTH_RATE_LIMIT=60`** on Render: traffic arrives through the Vercel and Render proxies, so many users can share one apparent IP; the default 10/min could lock out a busy demo.
 
 Build: `npm ci --include=dev && npx prisma generate && npm run build && npx prisma migrate deploy` · Start: `node dist/main.js` · Health check: `/api/health` · Server binds `0.0.0.0:$PORT`. Required env on Render: `DATABASE_URL`, `DIRECT_URL`, `JWT_ACCESS_SECRET` (generated), `CORS_ORIGINS`, `PUBLIC_APP_URL`.
 
@@ -89,7 +92,7 @@ Build: `npm ci --include=dev && npx prisma generate && npm run build && npx pris
 - Local dev against Neon `us-east-2` from Pakistan: ~0.25 s per query round trip; multi-step actions (accept, deliver) take a few seconds locally. Not an issue once Render runs in `ohio`.
 - Test data from manual curl runs exists in the Neon database (users `+92300…`/`+92301…` named "Test Carrier"/"Test Shipper" and their trips). Delete before production use, or use a separate Neon branch for production.
 - `npm audit` reports advisories in dev tooling from the Nest CLI scaffold; not reviewed under the deadline.
-- Node 20 is pinned on Render via `NODE_VERSION`; local development was done on Node 25.
+- Render runs Node 24 (`NODE_VERSION`); local development and tests ran on Node 25.
 
 ## Not done (cut by PARALLEL_WORK.md)
 
