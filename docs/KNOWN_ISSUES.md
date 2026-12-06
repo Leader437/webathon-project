@@ -19,4 +19,4 @@ Items KI-1 – KI-9 are **known limitations of the design**. KI-10 onwards are o
 | KI-13 | Frontend | Urdu city names use the system Nastaliq/Naskh font; no self-hosted Noto Nastaliq subset. | Urdu may render in a different face per device. | Add a subset `@font-face` later. |
 | KI-14 | Frontend | Photo compression and the cold-start hint are built but unverified on a real phone camera / a sleeping Render instance. | Edge cases may show up in the demo. | Check both on the deployed build. |
 | KI-15 | Tooling | Linter is oxlint (template default), not ESLint. 7 warnings remain: React Fast Refresh `only-export-components` (router, Button, Toast, States) and React Compiler `incompatible-library` for RHF `watch()` (3 forms). | None at runtime. | Accepted; split files if Fast Refresh misbehaves. |
-| KI-16 | Deploy | `frontend/vercel.json` still points `/api/*` at the placeholder `RENDER-SERVICE-NAME.onrender.com`. | Production API calls fail until replaced. | Replace with the real Render host at deploy time. |
+| KI-16 | Deploy | ~~`frontend/vercel.json` pointed `/api/*` at a placeholder host.~~ **Resolved:** now `wapsiload-api.onrender.com`. | — | — |

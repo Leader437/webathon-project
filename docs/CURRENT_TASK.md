@@ -26,7 +26,7 @@ Deadline build (12:20 PKT). Laptop A: frontend (done, verified against the mock 
 3. In `frontend/`: `npm run dev` (MSW off; Vite proxies `/api` → :3000).
 4. Walk J1–J6 against the real API: register both roles → post trip (suggested rate) → search → request → accept (load bar updates) → pickup → start → check-in → deliver with code + photo → open the tracking link logged out → both dashboards.
 5. Fix any contract drift on whichever side disagrees with API_CONTRACT.md; record results in DEVELOPMENT_LOG; tick 5.1–5.11.
-6. Before deploy, replace `RENDER-SERVICE-NAME.onrender.com` in `frontend/vercel.json`.
+6. ~~Before deploy, replace the placeholder host in `frontend/vercel.json`.~~ Done: `/api/*` rewrites to `https://wapsiload-api.onrender.com`.
 
 ## Session start procedure (for any new session/account)
 1. Read README.md, docs/PROJECT_STATUS.md, docs/IMPLEMENTATION_CHECKLIST.md, docs/CURRENT_TASK.md, docs/DEVELOPMENT_LOG.md, docs/KNOWN_ISSUES.md.

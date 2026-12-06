@@ -73,7 +73,7 @@ Optional later: `playwright.yml` smoke tests against the Vercel preview URL.
 | Install command | `npm ci` |
 | Build command | `npm run build` |
 | Output directory | `dist` |
-| Node version | 20.x |
+| Node version | 24.x (matches root `.nvmrc`) |
 | Production branch | `main` |
 | Skip unaffected builds | Enabled ("only build if root directory changed") |
 | Env vars | `VITE_API_BASE_URL=/api` (all environments) |
@@ -82,7 +82,7 @@ Optional later: `playwright.yml` smoke tests against the Vercel preview URL.
 ```json
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://<render-service>.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://wapsiload-api.onrender.com/api/:path*" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [

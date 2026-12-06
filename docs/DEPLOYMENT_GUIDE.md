@@ -36,7 +36,7 @@
 
 ## 3. Frontend — Vercel
 
-1. Put the Render service URL into `frontend/vercel.json` rewrite destination; commit via PR.
+1. `frontend/vercel.json` already rewrites `/api/*` to `https://wapsiload-api.onrender.com`; change it there if the Render service is renamed.
 2. Vercel → **Add New Project** → import repo → Root directory `frontend`, preset Vite, build `npm run build`, output `dist`, install `npm ci`.
 3. Environment variable: `VITE_API_BASE_URL=/api`.
 4. Enable "Skip deployments when there are no changes to the root directory".
