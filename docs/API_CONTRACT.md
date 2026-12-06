@@ -279,3 +279,27 @@ Earnings = Σ `carrierPayoutPaisa` of DELIVERED shipments. Load factor per compl
 - Full-truck estimate = distanceKm × per-km rate of the smallest type with payload ≥ weightKg (use TRAILER if heavier).
 - Suggested rate per kg = (distanceKm × per-km rate of the trip's truckType ÷ that type's default payload) × 0.6, in paisa, rounded to nearest 50 paisa; min = 0.8 × suggested, max = 1.2 × suggested.
 - Commission = round(freight × 500 / 10000); payout = freight − commission.
+
+## 4. Additive endpoints (post-MVP, backend)
+
+Added after the deadline build. **Nothing above changed shape**; these are new endpoints and new optional fields only, so existing frontend code keeps working.
+
+### New optional fields on existing shapes
+- `User` also has `email: string | null` and `homeCityId: number | null`.
+- Error envelope also has `requestId: string | null`, matching the `X-Request-Id` response header (quote it when reporting a bug).
+- `POST /trips/:id/check-ins` also accepts optional `latitude` (23–38) and `longitude` (60–78).
+- New error code `CAPACITY_BELOW_BOOKED` (409, `details: { bookedKg }`).
+
+### New endpoints
+| Method | Path | Auth | Request | 2xx response |
+|---|---|---|---|---|
+| PATCH | `/users/me` | A | `{ fullName?, businessName?, email?, homeCityId? }` (`""`/`null` clears optional fields) | `{ user: User }` (409 `ALREADY_EXISTS` if email taken) |
+| PATCH | `/users/me/password` | A | `{ currentPassword, newPassword }` | 204; every **other** session is signed out, this one gets a fresh cookie (401 `INVALID_CREDENTIALS` if current password wrong) |
+| GET | `/users/:id/profile` | A | — | `{ id, fullName, role, businessName, completedCount, memberSince }` (no phone/email; `completedCount` = completed trips for carriers, delivered shipments for shippers) |
+| GET | `/cities/nearest` | A | query `lat`, `lng` | `{ city: City, distanceKm: number }` (400 outside Pakistan) |
+| PATCH | `/trips/:id` | C owner | `{ capacityKg?, ratePerKgPaisa?, departureDate?, stopCityIds?, driverName?, driverPhone?, notes? }` | `Trip`. Trip must be OPEN. Rate changes affect new requests only. `departureDate` only before any acceptance; `stopCityIds` only before any request (409 `INVALID_STATE`). `capacityKg` ≥ booked (409 `CAPACITY_BELOW_BOOKED`). |
+| GET | `/shipments/:id/events` | S owner or C owner | — | `{ fromStatus: ShipmentStatus \| null, toStatus: ShipmentStatus, actorRole: Role \| null, note: string \| null, createdAt: string }[]` oldest first |
+| POST | `/shipments/:id/otp/regenerate` | S owner | — | `{ otpCode: string }`; resets failed attempts, unlocks an `OTP_LOCKED` delivery. 409 unless ACCEPTED/PICKED_UP/IN_TRANSIT |
+
+### API docs
+Interactive Swagger UI at `/api/docs` (JSON at `/api/docs-json`), on by default outside production; set `ENABLE_SWAGGER=true` to enable it in production.
