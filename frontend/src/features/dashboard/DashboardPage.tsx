@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, ListSkeleton, PageHeader, Panel } from '@/compo
 import { ShipmentRow, Stat, TripRow } from '@/components/domain/Rows'
 import { useMe } from '@/features/auth/api'
 import { formatMoney } from '@/lib/format'
+import { AlertsStrip } from '@/features/notifications/AlertsStrip'
 import { useCarrierDashboard, useShipperDashboard } from './api'
 
 const monthLabel = (ym: string) =>
@@ -124,6 +125,7 @@ function ShipperHome({ name }: { name: string }) {
           </ButtonLink>
         }
       />
+      <AlertsStrip />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label="Saved vs full trucks (est.)"

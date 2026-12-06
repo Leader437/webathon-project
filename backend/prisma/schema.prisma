@@ -88,6 +88,7 @@ model User {
   checkIns       TripCheckIn[]
   deliveryProofs DeliveryProof[]
   adminActions   AdminAction[]
+  notifications  Notification[]
 
   @@map("users")
 }
@@ -159,7 +160,10 @@ model Shipment {
   id                     String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   referenceCode          String         @unique @map("reference_code") @db.VarChar(12)
   tripId                 String         @map("trip_id") @db.Uuid
-  shipperId              String         @map("shipper_id") @db.Uuid
+  /// Null for a direct booking the carrier made for an off-platform customer (partyName/partyPhone).
+  shipperId              String?        @map("shipper_id") @db.Uuid
+  partyName              String?        @map("party_name") @db.VarChar(100)
+  partyPhone             String?        @map("party_phone") @db.VarChar(13)
   pickupStopId           String         @map("pickup_stop_id") @db.Uuid
   dropStopId             String         @map("drop_stop_id") @db.Uuid
   weightKg               Int            @map("weight_kg")
@@ -180,6 +184,8 @@ model Shipment {
   fullTruckEstimatePaisa Int            @map("full_truck_estimate_paisa")
   otpCode                String?        @map("otp_code") @db.Char(6)
   otpFailedAttempts      Int            @default(0) @map("otp_failed_attempts") @db.SmallInt
+  /// Set for 30 minutes when the 5th wrong delivery code is entered.
+  otpLockedUntil         DateTime?      @map("otp_locked_until") @db.Timestamptz(6)
   trackingToken          String?        @unique @map("tracking_token") @db.VarChar(43)
   statusReason           String?        @map("status_reason") @db.VarChar(300)
   acceptedAt             DateTime?      @map("accepted_at") @db.Timestamptz(6)
@@ -190,12 +196,13 @@ model Shipment {
   createdAt              DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  trip       Trip            @relation(fields: [tripId], references: [id], onDelete: Restrict)
-  shipper    User            @relation(fields: [shipperId], references: [id], onDelete: Restrict)
-  pickupStop TripStop        @relation("PickupStop", fields: [pickupStopId], references: [id], onDelete: Restrict)
-  dropStop   TripStop        @relation("DropStop", fields: [dropStopId], references: [id], onDelete: Restrict)
-  events     ShipmentEvent[]
-  proof      DeliveryProof?
+  trip          Trip            @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  shipper       User?           @relation(fields: [shipperId], references: [id], onDelete: Restrict)
+  pickupStop    TripStop        @relation("PickupStop", fields: [pickupStopId], references: [id], onDelete: Restrict)
+  dropStop      TripStop        @relation("DropStop", fields: [dropStopId], references: [id], onDelete: Restrict)
+  events        ShipmentEvent[]
+  proof         DeliveryProof?
+  notifications Notification[]
 
   @@index([tripId, status])
   @@index([shipperId, createdAt(sort: Desc)])
@@ -266,4 +273,22 @@ model AdminAction {
   @@index([createdAt(sort: Desc)])
   @@index([targetType, targetId])
   @@map("admin_actions")
+}
+
+/// In-app alerts shown on a user's panel (e.g. a shipment's delivery code was locked).
+model Notification {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  shipmentId String?   @map("shipment_id") @db.Uuid
+  kind       String    @db.VarChar(30)
+  title      String    @db.VarChar(120)
+  body       String    @db.VarChar(300)
+  readAt     DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shipment Shipment? @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notifications")
 }

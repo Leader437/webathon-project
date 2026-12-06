@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, MapPin } from 'lucide-react'
 import type { Shipment, Trip } from '@/types/api'
-import { formatKg, formatMoney, formatRatePerKg, formatTripDate } from '@/lib/format'
+import { formatAgo, formatKg, formatMoney, formatRatePerKg, formatTripDate } from '@/lib/format'
 import { tripStatusLabel, truckTypeShort } from '@/lib/labels'
 import { LoadBar } from './LoadBar'
 import { RouteInline } from './RouteLine'
@@ -56,6 +56,18 @@ export function ShipmentRow({ shipment, to }: { shipment: Shipment; to: string }
             {formatKg(shipment.weightKg)} · {formatTripDate(shipment.trip.departureDate)} ·{' '}
             {formatMoney(shipment.pricing.freightPaisa)}
           </p>
+          {shipment.lastCheckIn && (
+            <p className="flex items-center gap-1.5 text-sm text-lacquer">
+              <MapPin className="size-4 shrink-0" aria-hidden="true" />
+              Truck checked in at {shipment.lastCheckIn.city.name} ·{' '}
+              {formatAgo(shipment.lastCheckIn.createdAt)}
+            </p>
+          )}
+          {shipment.deliveryLockedUntil && (
+            <p className="text-sm font-semibold text-chili">
+              Delivery locked: 5 wrong codes entered
+            </p>
+          )}
         </div>
         <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
       </Link>

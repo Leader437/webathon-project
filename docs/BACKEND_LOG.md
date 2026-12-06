@@ -141,3 +141,16 @@ Master admin panel for running the business; contract §5. Backend module `src/m
 ## Exact next task (→ shared docs: CURRENT_TASK.md)
 
 Integration (11:30–11:50): merge `feature/backend` and `feature/frontend` into `development`, run both locally (frontend Vite proxy `/api` → `http://localhost:3000`), fix any contract mismatches reported by Laptop A.
+
+## Marketplace improvements (branch `feature/marketplace-improvements`)
+
+Contract §6. One additive migration `20261207090000_more_cities_direct_bookings_otp_lockout`.
+
+| Item | What |
+|---|---|
+| Cities | 51 more (Sindh, Punjab, KP, Balochistan, GB, AJK), inserted `ON CONFLICT DO NOTHING`; seed list kept in step. |
+| Direct bookings | `POST /trips/:id/bookings` (carrier owner, trip OPEN). `shipper_id` now nullable with `party_name`/`party_phone` and a CHECK that one of them is set. Created ACCEPTED: capacity reserved through the same `reserve()` helper as accept; OTP and tracking token issued; one `null → ACCEPTED` event. `ShipmentsService.create` split into `prepare` / `details` / `insertWithReference` / `reserve` so both paths share pricing and reference-code retry. `/pricing/quote` opened to carriers for their own trips (403 otherwise). |
+| Live check-ins | Shipper `GET /trips/:id/check-ins` and the public tracking view now show the trip's check-ins from ACCEPTED (previously only after pickup), capped at `deliveredAt`. `Shipment.lastCheckIn` for list rows. |
+| Code lock | `otp_locked_until`. A single raw `UPDATE … FROM (SELECT … FOR UPDATE)` counts the wrong code and, on the 5th, sets a 30-minute lock; an expired lock restarts the count. 423 carries `lockedUntil` and `retryAfterSeconds`; the message gives the Karachi clock time. Regenerate and admin reset clear the lock. Legacy rows at 5 attempts get a lock that has already expired. Admin "locked" filters and the attention count use `otp_locked_until > now()`. |
+| Notifications | New `notifications` module and table; the delivery service writes an `OTP_LOCKED` alert for the shipper (not for direct bookings). |
+| Tests | 5 new e2e tests (direct booking incl. carrier quote, check-ins on tracking, 30-min lock + alert + expiry, regenerate lifts the lock, notification ownership); the old 5-attempt test was replaced. Some tests pre-seed attempts to stay under the deliver throttle (20/min). |

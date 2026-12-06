@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { MapPin, Phone } from 'lucide-react'
+import { MapPin, Phone, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
-import { SelectField, TextAreaField, TextField } from '@/components/ui/Field'
+import { Combobox } from '@/components/ui/Combobox'
+import { TextAreaField, TextField } from '@/components/ui/Field'
 import { EmptyState, ErrorState, ListSkeleton, Panel, errorMessage } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { LoadBar } from '@/components/domain/LoadBar'
 import { ShipmentStatusPill, TripStatusPill } from '@/components/domain/StatusPill'
 import { useCities } from '@/features/cities/api'
+import { cityOptions } from '@/features/cities/options'
 import { CarrierShipmentActions } from '@/features/shipments/CarrierShipmentActions'
 import { formatKg, formatMoney, formatRatePerKg, formatTripDate } from '@/lib/format'
 import { goodsCategoryLabel, truckTypeShort } from '@/lib/labels'
@@ -25,6 +27,11 @@ function ShipmentCard({ s, trip }: { s: Shipment; trip: Trip }) {
             <span className="ml-2 text-sm font-normal text-muted">
               {s.shipper.businessName ? s.shipper.fullName : ''}
             </span>
+            {s.bookedByCarrier && (
+              <span className="ml-2 rounded-full bg-marigold-50 px-2 py-0.5 text-xs font-semibold text-ink">
+                Your customer
+              </span>
+            )}
           </p>
           <p className="figures text-sm text-muted">
             {s.referenceCode} · {s.pickupStop.city.name} to {s.dropStop.city.name}
@@ -90,28 +97,20 @@ function CheckInPanel({ trip }: { trip: Trip }) {
       <h2 className="mb-1 text-lg font-bold">Check in</h2>
       <p className="mb-4 text-sm text-muted">Tell shippers and receivers where the truck is now.</p>
       <div className="flex flex-col gap-3">
-        <SelectField
+        <Combobox
           label="Current city"
+          placeholder="Type a city"
           value={cityId}
-          onChange={(e) => setCityId(Number(e.target.value))}
-        >
-          <optgroup label="On this route">
-            {trip.stops.map((s) => (
-              <option key={s.city.id} value={s.city.id}>
-                {s.city.name}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Other cities">
-            {cities.data
-              ?.filter((c) => !stopIds.has(c.id))
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-          </optgroup>
-        </SelectField>
+          onChange={(v) => setCityId(Number(v))}
+          options={[
+            ...trip.stops.map((s) => ({
+              value: String(s.city.id),
+              label: s.city.name,
+              hint: 'On route',
+            })),
+            ...cityOptions(cities.data).filter((o) => !stopIds.has(Number(o.value))),
+          ]}
+        />
         <TextField
           label="Note (optional)"
           maxLength={280}
@@ -207,6 +206,15 @@ export function ManageTripPage() {
               >
                 Start trip
               </Button>
+              {t.freeKg > 0 && (
+                <Link
+                  to={`/app/my-trips/${t.id}/book`}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-lacquer px-4 font-semibold text-lacquer hover:bg-lacquer-50"
+                >
+                  <UserPlus className="size-5" aria-hidden="true" />
+                  Book space for a customer
+                </Link>
+              )}
               <Button variant="danger" onClick={() => setCancelOpen(true)}>
                 Cancel trip
               </Button>
@@ -224,7 +232,8 @@ export function ManageTripPage() {
         </div>
         {t.status === 'OPEN' && (
           <p className="mt-3 text-sm text-muted">
-            Starting the trip closes bookings. Requests you haven't answered will expire.
+            Starting the trip closes bookings. Requests you haven't answered will expire. Got a load
+            by phone? Book it for your customer here so the space and delivery are tracked.
           </p>
         )}
       </Panel>

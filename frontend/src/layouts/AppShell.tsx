@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useLogout, useMe } from '@/features/auth/api'
 import { useCarrierDashboard } from '@/features/dashboard/api'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { Brand } from '@/components/domain/Brand'
 import { ListSkeleton } from '@/components/ui/States'
 import type { AppRole } from '@/types/api'
@@ -71,7 +72,10 @@ export function AppShell() {
 
       {/* Desktop rail */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-dust bg-sheet px-4 py-5 lg:flex">
-        <Brand to="/app" />
+        <div className="flex items-center justify-between gap-2">
+          <Brand to="/app" />
+          <NotificationBell />
+        </div>
         <p className="mt-6 mb-2 px-3 text-sm text-muted">
           {user.role === 'CARRIER' ? 'Carrier' : 'Shipper'} workspace
         </p>
@@ -112,21 +116,24 @@ export function AppShell() {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-dust bg-limewash/95 px-4 py-3 backdrop-blur lg:hidden">
         <Brand to="/app" />
-        {user.role === 'CARRIER' ? (
-          <NavLink
-            to="/app/my-trips/new"
-            className="rounded-full bg-lacquer px-3 py-1.5 text-sm font-semibold text-white"
-          >
-            Post trip
-          </NavLink>
-        ) : (
-          <NavLink
-            to="/app/search"
-            className="rounded-full bg-lacquer px-3 py-1.5 text-sm font-semibold text-white"
-          >
-            Find space
-          </NavLink>
-        )}
+        <div className="flex items-center gap-1">
+          <NotificationBell align="right" />
+          {user.role === 'CARRIER' ? (
+            <NavLink
+              to="/app/my-trips/new"
+              className="rounded-full bg-lacquer px-3 py-1.5 text-sm font-semibold text-white"
+            >
+              Post trip
+            </NavLink>
+          ) : (
+            <NavLink
+              to="/app/search"
+              className="rounded-full bg-lacquer px-3 py-1.5 text-sm font-semibold text-white"
+            >
+              Find space
+            </NavLink>
+          )}
+        </div>
       </header>
 
       <main

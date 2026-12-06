@@ -115,22 +115,41 @@ export function TrackingPage() {
                   </p>
                 </Panel>
 
-                {t.checkIns.length > 0 && (
+                {(t.checkIns.length > 0 || !delivered) && (
                   <Panel>
-                    <h2 className="mb-3 text-lg font-bold">Check-ins</h2>
-                    <ol className="flex flex-col gap-2">
-                      {t.checkIns.map((c, i) => (
-                        <li key={i} className="flex justify-between gap-3">
-                          <span>
-                            <span className="font-semibold">{c.city.name}</span>
-                            {c.note && <span className="text-muted"> · {c.note}</span>}
+                    <div className="mb-3 flex items-center justify-between gap-3">
+                      <h2 className="text-lg font-bold">Truck check-ins</h2>
+                      {!delivered && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-lacquer-50 px-2.5 py-1 text-xs font-semibold text-lacquer">
+                          <span className="relative flex size-2" aria-hidden="true">
+                            <span className="absolute inline-flex size-full animate-ping rounded-full bg-lacquer opacity-60 motion-reduce:hidden" />
+                            <span className="relative inline-flex size-2 rounded-full bg-lacquer" />
                           </span>
-                          <time className="figures shrink-0 text-sm text-muted" dateTime={c.at}>
-                            {clock(c.at)}
-                          </time>
-                        </li>
-                      ))}
-                    </ol>
+                          Live
+                        </span>
+                      )}
+                    </div>
+                    {t.checkIns.length === 0 ? (
+                      <p className="text-sm text-muted">
+                        The driver checks in at each city on the way. This page updates by itself.
+                      </p>
+                    ) : (
+                      <ol className="flex flex-col gap-2">
+                        {t.checkIns.map((c, i) => (
+                          <li key={i} className="flex justify-between gap-3">
+                            <span>
+                              <span className={i === 0 ? 'font-bold' : 'font-semibold'}>
+                                {c.city.name}
+                              </span>
+                              {c.note && <span className="text-muted"> · {c.note}</span>}
+                            </span>
+                            <time className="figures shrink-0 text-sm text-muted" dateTime={c.at}>
+                              {clock(c.at)}
+                            </time>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
                   </Panel>
                 )}
 

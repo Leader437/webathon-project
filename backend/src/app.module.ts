@@ -11,6 +11,7 @@ import { CitiesModule } from './modules/cities/cities.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { DeliveryModule } from './modules/delivery/delivery.module';
 import { HealthModule } from './modules/health/health.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PricingModule } from './modules/pricing/pricing.module';
 import { SearchModule } from './modules/search/search.module';
 import { ShipmentsModule } from './modules/shipments/shipments.module';
@@ -36,6 +37,7 @@ import { PrismaModule } from './prisma/prisma.module';
     TrackingModule,
     DashboardModule,
     AdminModule,
+    NotificationsModule,
   ],
   providers: [
     // Guard order matters: rate limit → CSRF header → authentication → role.

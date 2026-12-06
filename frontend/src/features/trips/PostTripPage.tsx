@@ -4,10 +4,13 @@ import { z } from 'zod'
 import { useNavigate } from 'react-router-dom'
 import { ArrowDown, ArrowUp, Plus, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { SelectField, TextAreaField, TextField } from '@/components/ui/Field'
+import { useMemo } from 'react'
+import { FormCombobox } from '@/components/ui/Combobox'
+import { TextAreaField, TextField } from '@/components/ui/Field'
 import { PageHeader, Panel, errorMessage } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { useCities } from '@/features/cities/api'
+import { cityOptions } from '@/features/cities/options'
 import { formatRatePerKg } from '@/lib/format'
 import { truckTypeDefaultPayload, truckTypeLabel } from '@/lib/labels'
 import { applyServerErrors, optionalText, todayPk } from '@/lib/validation'
@@ -16,6 +19,7 @@ import type { TruckType } from '@/types/api'
 import { useCreateTrip, useSuggestRate } from './api'
 
 const TRUCK_TYPES = Object.keys(truckTypeLabel) as TruckType[]
+const TRUCK_OPTIONS = TRUCK_TYPES.map((t) => ({ value: t, label: truckTypeLabel[t] }))
 
 const schema = z
   .object({
@@ -89,6 +93,7 @@ export function PostTripPage() {
     defaultValues: { stops: [{ cityId: 0 }, { cityId: 0 }], departureDate: todayPk() },
   })
   const { fields, append, remove, swap } = useFieldArray({ control, name: 'stops' })
+  const cityList = useMemo(() => cityOptions(cities.data), [cities.data])
 
   const truckType = watch('truckType') as TruckType | undefined
   const stopIds = (watch('stops') ?? []).map((s) => Number(s.cityId)).filter((id) => id > 0)
@@ -140,7 +145,9 @@ export function PostTripPage() {
             <ol className="flex flex-col gap-3">
               {fields.map((field, i) => (
                 <li key={field.id} className="flex items-end gap-2">
-                  <SelectField
+                  <FormCombobox
+                    control={control}
+                    name={`stops.${i}.cityId`}
                     label={
                       i === 0
                         ? 'Starting city'
@@ -148,17 +155,11 @@ export function PostTripPage() {
                           ? 'Final city'
                           : `Stop ${i}`
                     }
+                    placeholder="Type a city"
+                    options={cityList}
                     wrapperClassName="flex-1"
                     error={errors.stops?.[i]?.cityId?.message}
-                    {...register(`stops.${i}.cityId`)}
-                  >
-                    <option value={0}>Choose a city</option>
-                    {cities.data?.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </SelectField>
+                  />
                   <div className="flex gap-1 pb-0.5">
                     <Button
                       variant="ghost"
@@ -216,23 +217,17 @@ export function PostTripPage() {
           <Panel>
             <h2 className="mb-4 text-lg font-bold">Truck and space</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField
+              <FormCombobox
+                control={control}
+                name="truckType"
                 label="Truck type"
+                placeholder="Choose a truck type"
+                options={TRUCK_OPTIONS}
                 error={errors.truckType?.message}
-                {...register('truckType', {
-                  onChange: (e) => {
-                    const t = e.target.value as TruckType
-                    if (t) setValue('capacityKg', truckTypeDefaultPayload[t])
-                  },
-                })}
-              >
-                <option value="">Choose a truck type</option>
-                {TRUCK_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {truckTypeLabel[t]}
-                  </option>
-                ))}
-              </SelectField>
+                onValueChange={(t) => {
+                  if (t) setValue('capacityKg', truckTypeDefaultPayload[t as TruckType])
+                }}
+              />
               <TextField
                 label="Registration number"
                 placeholder="LES-1234"

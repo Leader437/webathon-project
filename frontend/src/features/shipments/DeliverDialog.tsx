@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Camera } from 'lucide-react'
 import { Dialog } from '@/components/ui/Dialog'
 import { Button } from '@/components/ui/Button'
@@ -6,8 +7,11 @@ import { OtpInput } from '@/components/domain/OtpInput'
 import { useToast } from '@/components/ui/Toast'
 import { ApiError } from '@/lib/http'
 import { compressImage } from '@/lib/image'
+import { qk } from '@/lib/queryKeys'
+import { useCountdown } from '@/lib/useCountdown'
 import type { Shipment } from '@/types/api'
 import { useDeliver } from './api'
+import { LockNotice } from './LockNotice'
 
 export function DeliverDialog({
   shipment,
@@ -25,6 +29,9 @@ export function DeliverDialog({
   const [preview, setPreview] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [processing, setProcessing] = useState(false)
+  const qc = useQueryClient()
+  const [lockedUntil, setLockedUntil] = useState(shipment.deliveryLockedUntil)
+  const locked = useCountdown(lockedUntil) > 0
 
   // Rendered only while open (see CarrierShipmentActions), so state resets on every open.
   useEffect(
@@ -60,8 +67,17 @@ export function DeliverDialog({
           toast.success('Delivery confirmed')
           onClose()
         },
-        onError: (e) =>
-          setError(e instanceof ApiError ? e.message : 'Could not confirm delivery. Try again.'),
+        onError: (e) => {
+          if (e instanceof ApiError && e.code === 'OTP_LOCKED') {
+            const until = e.details?.lockedUntil
+            setLockedUntil(typeof until === 'string' ? until : null)
+            setError(typeof until === 'string' ? null : e.message)
+            setOtp('')
+            void qc.invalidateQueries({ queryKey: qk.shipments })
+            return
+          }
+          setError(e instanceof ApiError ? e.message : 'Could not confirm delivery. Try again.')
+        },
       },
     )
   }
@@ -69,6 +85,12 @@ export function DeliverDialog({
   return (
     <Dialog open={open} onClose={onClose} title={`Confirm delivery · ${shipment.referenceCode}`}>
       <div className="flex flex-col gap-5">
+        <LockNotice until={lockedUntil}>
+          <p className="mt-2 text-sm">
+            Ask {shipment.receiverName} to check the code with the shipper. The shipper has been
+            alerted and can issue a new code, which unlocks delivery at once.
+          </p>
+        </LockNotice>
         <div className="flex flex-col gap-2">
           <p id="otp-label" className="text-sm font-semibold">
             Delivery code from {shipment.receiverName}
@@ -109,7 +131,12 @@ export function DeliverDialog({
             {error}
           </p>
         )}
-        <Button size="lg" onClick={submit} loading={deliver.isPending} disabled={processing}>
+        <Button
+          size="lg"
+          onClick={submit}
+          loading={deliver.isPending}
+          disabled={processing || locked}
+        >
           Confirm delivery
         </Button>
       </div>

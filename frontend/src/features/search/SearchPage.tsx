@@ -5,16 +5,29 @@ import { z } from 'zod'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { ArrowLeftRight, PackageSearch, Search } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { SelectField, TextField } from '@/components/ui/Field'
+import { FormCombobox } from '@/components/ui/Combobox'
+import { TextField } from '@/components/ui/Field'
 import { EmptyState, ErrorState, ListSkeleton, PageHeader, Panel } from '@/components/ui/States'
 import { LoadBar } from '@/components/domain/LoadBar'
 import { RouteInline } from '@/components/domain/RouteLine'
 import { useCities } from '@/features/cities/api'
+import { cityOptions } from '@/features/cities/options'
 import { useSearchTrips, type SearchParams } from '@/features/shipments/api'
 import { formatKg, formatMoney, formatRatePerKg, formatTripDate } from '@/lib/format'
 import { truckTypeShort } from '@/lib/labels'
 import { todayPk } from '@/lib/validation'
 import type { SearchResult } from '@/types/api'
+
+const FLEX_OPTIONS = [
+  { value: '0', label: 'Exact date' },
+  { value: '1', label: '± 1 day' },
+  { value: '2', label: '± 2 days' },
+  { value: '5', label: '± 5 days' },
+]
+const SORT_OPTIONS = [
+  { value: 'price', label: 'Lowest price' },
+  { value: 'date', label: 'Earliest departure' },
+]
 
 const schema = z
   .object({
@@ -108,6 +121,7 @@ export function SearchPage() {
   const results = useSearchTrips(params)
   const {
     register,
+    control,
     handleSubmit,
     getValues,
     setValue,
@@ -141,6 +155,7 @@ export function SearchPage() {
     setValue('destinationCityId', originCityId)
   }
 
+  const cityList = useMemo(() => cityOptions(cities.data), [cities.data])
   const cityName = (id?: number) => cities.data?.find((c) => c.id === id)?.name ?? ''
 
   return (
@@ -152,18 +167,14 @@ export function SearchPage() {
       <Panel className="mb-6">
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
           <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr]">
-            <SelectField
+            <FormCombobox
+              control={control}
+              name="originCityId"
               label="From"
+              placeholder="Type a city"
+              options={cityList}
               error={errors.originCityId?.message}
-              {...register('originCityId')}
-            >
-              <option value={0}>Choose a city</option>
-              {cities.data?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </SelectField>
+            />
             <Button
               variant="ghost"
               className="self-end"
@@ -172,18 +183,14 @@ export function SearchPage() {
             >
               <ArrowLeftRight className="size-5" />
             </Button>
-            <SelectField
+            <FormCombobox
+              control={control}
+              name="destinationCityId"
               label="To"
+              placeholder="Type a city"
+              options={cityList}
               error={errors.destinationCityId?.message}
-              {...register('destinationCityId')}
-            >
-              <option value={0}>Choose a city</option>
-              {cities.data?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </SelectField>
+            />
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
             <TextField
@@ -201,16 +208,13 @@ export function SearchPage() {
               error={errors.weightKg?.message}
               {...register('weightKg')}
             />
-            <SelectField label="Flexibility" {...register('flexDays')}>
-              <option value={0}>Exact date</option>
-              <option value={1}>± 1 day</option>
-              <option value={2}>± 2 days</option>
-              <option value={5}>± 5 days</option>
-            </SelectField>
-            <SelectField label="Sort by" {...register('sort')}>
-              <option value="price">Lowest price</option>
-              <option value="date">Earliest departure</option>
-            </SelectField>
+            <FormCombobox
+              control={control}
+              name="flexDays"
+              label="Flexibility"
+              options={FLEX_OPTIONS}
+            />
+            <FormCombobox control={control} name="sort" label="Sort by" options={SORT_OPTIONS} />
             <Button
               type="submit"
               size="lg"

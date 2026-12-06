@@ -134,4 +134,51 @@ describe('mock API booking lifecycle', () => {
       code: 'UNAUTHENTICATED',
     })
   })
+
+  it('lets a carrier book space for a customer, then locks delivery for 30 min after 5 wrong codes', async () => {
+    await login('+923001112222')
+    const trips = await http.get<Trip[]>('/trips/mine', { query: { status: 'OPEN' } })
+    const trip = trips.find((t) => t.freeKg >= 100)
+    expect(trip).toBeDefined()
+    const stops = trip!.stops
+    const booked = await http.post<Shipment>(`/trips/${trip!.id}/bookings`, {
+      partyName: 'Haji Rafiq Traders',
+      partyPhone: '+923012223334',
+      pickupCityId: stops[0].city.id,
+      dropCityId: stops[stops.length - 1].city.id,
+      weightKg: 100,
+      goodsCategory: 'GENERAL',
+      goodsDescription: 'Boxes',
+      pickupAddress: 'A',
+      dropAddress: 'B',
+      receiverName: 'R',
+      receiverPhone: '+923217654321',
+    })
+    expect(booked).toMatchObject({
+      status: 'ACCEPTED',
+      bookedByCarrier: true,
+      shipper: { id: null, fullName: 'Haji Rafiq Traders' },
+    })
+    expect(booked.otpCode).toMatch(/^\d{6}$/) // the carrier passes it to the customer
+    await http.post(`/shipments/${booked.id}/pickup`)
+
+    const photo = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' })
+    const attempt = async (): Promise<ApiError> => {
+      const f = new FormData()
+      f.append('otp', booked.otpCode === '000000' ? '111111' : '000000')
+      f.append('photo', photo, 'proof.jpg')
+      const e = await http.post(`/shipments/${booked.id}/deliver`, f).catch((x: unknown) => x)
+      if (!(e instanceof ApiError)) throw new Error('expected the delivery to be refused')
+      return e
+    }
+    for (let i = 0; i < 4; i++) expect((await attempt()).code).toBe('OTP_INCORRECT')
+    const locked = await attempt()
+    expect(locked.code).toBe('OTP_LOCKED')
+    const until = locked.details?.lockedUntil as string
+    const mins = (new Date(until).getTime() - Date.now()) / 60_000
+    expect(mins).toBeGreaterThan(29)
+    expect(mins).toBeLessThanOrEqual(30)
+    const view = await http.get<Shipment>(`/shipments/${booked.id}`)
+    expect(view.deliveryLockedUntil).toBe(until)
+  })
 })

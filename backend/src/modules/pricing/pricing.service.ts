@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { TruckType } from '@prisma/client';
 import { config } from '../../config/env';
-import { AppException, notFound } from '../../common/errors';
+import { AppException, forbidden, notFound } from '../../common/errors';
 import { routeDistanceKm } from '../../common/utils/geo';
 import { PrismaService } from '../../prisma/prisma.service';
 import { quote, suggestRate } from './pricing.calc';
@@ -36,12 +36,15 @@ export class PricingService {
     pickupCityId: number,
     dropCityId: number,
     weightKg: number,
+    /** When set, the trip must belong to this carrier. */
+    ownerId?: string,
   ) {
     const trip = await this.prisma.trip.findUnique({
       where: { id: tripId },
       include: { stops: { orderBy: { seq: 'asc' }, include: { city: true } } },
     });
     if (!trip) throw notFound('Trip');
+    if (ownerId && trip.carrierId !== ownerId) throw forbidden();
     const p = trip.stops.find((s) => s.cityId === pickupCityId);
     const d = trip.stops.find((s) => s.cityId === dropCityId);
     if (!p || !d || p.seq >= d.seq) {

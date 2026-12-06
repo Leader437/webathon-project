@@ -29,7 +29,7 @@ type ErrorCode =
   | 'INVALID_STATE'       // 409 (transition not allowed)
   | 'CAPACITY_EXCEEDED'   // 409, details: { availableKg: number }
   | 'OTP_INCORRECT'       // 422, details: { attemptsLeft: number }
-  | 'OTP_LOCKED'          // 423
+  | 'OTP_LOCKED'          // 423, details: { lockedUntil: string, retryAfterSeconds: number } (see §6)
   | 'TOO_MANY_REQUESTS'   // 429
   | 'INTERNAL_ERROR';     // 500
 ```
@@ -194,7 +194,7 @@ Validation: `phone` accepts `03XXXXXXXXX` or `+923XXXXXXXXX`, stored/returned as
 |---|---|---|---|---|
 | GET | `/cities` | P | — | `City[]` sorted by name |
 | GET | `/pricing/suggest-rate` | C | query `truckType`, `stopCityIds` (comma list, ordered, ≥ 2) | `{ distanceKm: number, suggestedRatePerKgPaisa: number, minPaisa: number, maxPaisa: number }` |
-| GET | `/pricing/quote` | S | query `tripId`, `pickupCityId`, `dropCityId`, `weightKg` | `Quote` (400 if cities not in order on route) |
+| GET | `/pricing/quote` | S, or C for own trip (403 otherwise) | query `tripId`, `pickupCityId`, `dropCityId`, `weightKg` | `Quote` (400 if cities not in order on route) |
 
 ### Trips (carrier)
 | Method | Path | Auth | Request | 2xx response |
@@ -207,7 +207,7 @@ Validation: `phone` accepts `03XXXXXXXXX` or `+923XXXXXXXXX`, stored/returned as
 | POST | `/trips/:id/cancel` | C owner | `{ reason: string }` | `Trip` (409 if any shipment PICKED_UP or later; REQUESTED → EXPIRED, ACCEPTED → CANCELLED, kg released) |
 | GET | `/trips/:id/shipments` | C owner | query `status?` (comma list) | `Shipment[]` |
 | POST | `/trips/:id/check-ins` | C owner | `{ cityId: number, note?: string }` | 201 `CheckIn` (trip must be IN_PROGRESS; PICKED_UP shipments → IN_TRANSIT) |
-| GET | `/trips/:id/check-ins` | C owner or S with a shipment on trip | — | `CheckIn[]` newest first |
+| GET | `/trips/:id/check-ins` | C owner or S with an ACCEPTED/PICKED_UP/IN_TRANSIT/DELIVERED shipment on the trip | — | `CheckIn[]` newest first |
 
 Trip validation: `stopCityIds` 2–8 unique ids; `departureDate` ≥ today (Asia/Karachi); `capacityKg` 100–60000; `ratePerKgPaisa` 100–100000; `truckRegNo` 3–20 chars `[A-Za-z0-9- ]` (stored upper-case).
 
@@ -233,7 +233,7 @@ Match rule: both cities are stops with pickup `seq` < drop `seq`; trip `OPEN`; `
 | GET | `/shipments/:id/proof` | S owner or C owner | — | image bytes |
 
 Shipment create validation: weight 1 – trip `freeKg`; text fields 2–200 chars; `receiverPhone` same phone rule; one active (REQUESTED/ACCEPTED) shipment per shipper per trip (409 `ALREADY_EXISTS`); trip must be OPEN (409 `INVALID_STATE`); weight > freeKg → 409 `CAPACITY_EXCEEDED`.
-Deliver: wrong OTP → 422 `OTP_INCORRECT` with `attemptsLeft`; after 5 wrong → 423 `OTP_LOCKED`.
+Deliver: wrong OTP → 422 `OTP_INCORRECT` with `attemptsLeft`; the 5th wrong code → 423 `OTP_LOCKED` and a 30-minute lock (see §6).
 
 ### Public tracking
 | Method | Path | Auth | 2xx response |
@@ -247,7 +247,7 @@ interface TrackingView {
   status: ShipmentStatus;
   route: { city: City; seq: number; isPickup: boolean; isDrop: boolean }[];
   timeline: { status: ShipmentStatus; at: string }[];   // oldest first
-  checkIns: { city: City; note: string | null; at: string }[]; // newest first, only after pickup
+  checkIns: { city: City; note: string | null; at: string }[]; // newest first; the trip's check-ins once ACCEPTED, up to deliveredAt
   carrierFirstName: string;
   truckType: TruckType;
   departureDate: string;
@@ -299,7 +299,7 @@ Added after the deadline build. **Nothing above changed shape**; these are new e
 | GET | `/cities/nearest` | A | query `lat`, `lng` | `{ city: City, distanceKm: number }` (400 outside Pakistan) |
 | PATCH | `/trips/:id` | C owner | `{ capacityKg?, ratePerKgPaisa?, departureDate?, stopCityIds?, driverName?, driverPhone?, notes? }` | `Trip`. Trip must be OPEN. Rate changes affect new requests only. `departureDate` only before any acceptance; `stopCityIds` only before any request (409 `INVALID_STATE`). `capacityKg` ≥ booked (409 `CAPACITY_BELOW_BOOKED`). |
 | GET | `/shipments/:id/events` | S owner or C owner | — | `{ fromStatus: ShipmentStatus \| null, toStatus: ShipmentStatus, actorRole: Role \| null, note: string \| null, createdAt: string }[]` oldest first |
-| POST | `/shipments/:id/otp/regenerate` | S owner | — | `{ otpCode: string }`; resets failed attempts, unlocks an `OTP_LOCKED` delivery. 409 unless ACCEPTED/PICKED_UP/IN_TRANSIT |
+| POST | `/shipments/:id/otp/regenerate` | S owner | — | `{ otpCode: string }`; resets failed attempts, lifts an `OTP_LOCKED` lock at once. 409 unless ACCEPTED/PICKED_UP/IN_TRANSIT |
 
 ### API docs
 Interactive Swagger UI at `/api/docs` (JSON at `/api/docs-json`), on by default outside production; set `ENABLE_SWAGGER=true` to enable it in production.
@@ -317,7 +317,7 @@ All lists take `page` (1-based, default 1), `pageSize` (1–100, default 20) and
 |---|---|---|---|
 | GET | `/admin/users` | `role` SHIPPER\|CARRIER\|ADMIN, `status` active\|suspended; `q` = name, business, email, mobile | `AdminUser` |
 | GET | `/admin/trips` | `status` TripStatus; `q` = plate, carrier name/business/mobile, any stop city | `AdminTrip` |
-| GET | `/admin/shipments` | `status` ShipmentStatus, `otpLocked` true\|false; `q` = reference, receiver, shipper, carrier, plate, mobile | `AdminShipment` |
+| GET | `/admin/shipments` | `status` ShipmentStatus, `otpLocked` true\|false (lock still running); `q` = reference, receiver, shipper or direct-booking customer, carrier, plate, mobile | `AdminShipment` |
 | GET | `/admin/audit` | `targetType` USER\|TRIP\|SHIPMENT | `AdminAction` |
 
 ### Detail and dashboard
@@ -337,7 +337,7 @@ Every action requires `{ reason: string }` (3–300 chars), writes one `admin_ac
 | PATCH | `/admin/users/:id/status` | `{ isActive: boolean, reason }` | Suspend or reactivate. A suspended user's next request returns 401 and login fails with `INVALID_CREDENTIALS`. 403 for your own account or another admin; 409 `INVALID_STATE` if already in that state. |
 | POST | `/admin/trips/:id/cancel` | `{ reason }` | Same rules as the carrier's cancel: pending requests → EXPIRED, accepted → CANCELLED, `bookedKg` → 0. 409 if goods were already picked up or the trip is closed. |
 | POST | `/admin/shipments/:id/cancel` | `{ reason }` | REQUESTED/ACCEPTED → CANCELLED; accepted kg released. `statusReason` = "Cancelled by WapsiLoad support: …". 409 otherwise. |
-| POST | `/admin/shipments/:id/otp/reset` | `{ reason }` | New delivery code, failed attempts → 0 (unlocks `OTP_LOCKED`). The shipper sees the new code; the admin never does. 409 unless ACCEPTED/PICKED_UP/IN_TRANSIT. |
+| POST | `/admin/shipments/:id/otp/reset` | `{ reason }` | New delivery code, failed attempts → 0, lock lifted. The shipper sees the new code; the admin never does. 409 unless ACCEPTED/PICKED_UP/IN_TRANSIT. |
 
 ### Shapes
 ```ts
@@ -352,8 +352,9 @@ type AdminTrip = { id; status: TripStatus; truckType; truckRegNo /* unmasked */;
   carrier: Party; shipmentsCount; createdAt; startedAt; completedAt; cancelledAt }
 
 type AdminShipment = { id; referenceCode; status: ShipmentStatus; weightKg; goodsCategory; freightPaisa;
-  commissionPaisa; carrierPayoutPaisa; otpFailedAttempts; otpLocked: boolean; pickupCity: CityRef;
-  dropCity: CityRef; shipper: Party; carrier: Party; tripId; truckRegNo; departureDate; createdAt; deliveredAt }
+  commissionPaisa; carrierPayoutPaisa; otpFailedAttempts; otpLocked: boolean /* lock still running */;
+  otpLockedUntil: string | null; bookedByCarrier: boolean; pickupCity: CityRef;
+  dropCity: CityRef; shipper: Party /* direct booking: id null, customer name and phone, isActive true */; carrier: Party; tripId; truckRegNo; departureDate; createdAt; deliveredAt }
 
 type AdminAction = { id; action: 'USER_SUSPENDED' | 'USER_REACTIVATED' | 'TRIP_CANCELLED' | 'SHIPMENT_CANCELLED' | 'SHIPMENT_OTP_RESET';
   targetType: 'USER' | 'TRIP' | 'SHIPMENT'; targetId: string; targetLabel: string | null /* name, "PLATE · A → B" or reference */;
@@ -377,3 +378,50 @@ type AdminOverview = {
   recentActions: AdminAction[]                      // latest 6
 }
 ```
+
+## 6. Direct bookings, live check-ins, timed code lock, alerts
+
+Additive, like §4 and §5: existing shapes only gain fields.
+
+### Direct bookings (carrier books space for their own customer)
+| Method | Path | Auth | Request | 2xx response |
+|---|---|---|---|---|
+| POST | `/trips/:id/bookings` | C owner | `{ partyName (2–100), partyPhone, pickupCityId, dropCityId, weightKg, goodsCategory, goodsDescription, pickupAddress, dropAddress, receiverName, receiverPhone, notes? }` | 201 `Shipment`, already **ACCEPTED** |
+
+The customer needs no account. The booking is priced at the trip's rate like any other, reserves kg atomically (409 `CAPACITY_EXCEEDED`), and needs an OPEN trip (409 `INVALID_STATE`). Its one event is `null → ACCEPTED` with note "Booked by the carrier for {partyName}". Pickup, delivery code and proof work as usual.
+
+### Changes to `Shipment` and `PartySummary`
+```ts
+interface PartySummary { id: string | null; /* null only for a direct booking's customer */ ... }
+interface Shipment {
+  // ...existing fields
+  bookedByCarrier: boolean;               // direct booking
+  deliveryLockedUntil: string | null;     // set while a code lock is running
+  lastCheckIn: { city: City; note: string | null; createdAt: string } | null; // trip's latest, while ACCEPTED/PICKED_UP/IN_TRANSIT
+}
+```
+- Direct booking: `shipper = { id: null, fullName: partyName, businessName: null, phone: partyPhone for the carrier }`.
+- `otpCode` is also returned to the **carrier** for a direct booking (they pass it to their customer), with the same status rule.
+
+### Timed delivery-code lock
+- The 5th wrong code locks delivery for **30 minutes** and returns 423 `OTP_LOCKED`, `details: { lockedUntil, retryAfterSeconds }`. The message names the Karachi clock time.
+- While locked, every deliver attempt returns the same 423 (the code is not checked).
+- When the lock runs out the driver gets a fresh 5 tries; the count restarts at the next wrong code.
+- A regenerated code (shipper) or an admin code reset lifts the lock at once. A direct booking has no shipper, so its lock runs out or support resets it.
+- The shipper is alerted (notification kind `OTP_LOCKED`); direct bookings send no alert.
+
+### Notifications
+| Method | Path | Auth | 2xx response |
+|---|---|---|---|
+| GET | `/notifications` | A | `{ unreadCount: number, items: AppNotification[] }` (latest 30) |
+| POST | `/notifications/read-all` | A | 200, the refreshed inbox (same shape as GET) |
+| POST | `/notifications/:id/read` | A, own notification (404 otherwise) | 200, the refreshed inbox |
+
+```ts
+interface AppNotification { id: string; kind: 'OTP_LOCKED'; title: string; body: string;
+  shipmentId: string | null; read: boolean; createdAt: string }
+```
+The frontend polls `/notifications` every 30 s.
+
+### Cities
+51 more cities across all provinces, GB and AJK (76 in total), added by migration `20261207090000_more_cities_direct_bookings_otp_lockout`.

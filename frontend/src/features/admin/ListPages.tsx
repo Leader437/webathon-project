@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { KeyRound } from 'lucide-react'
 import { ShipmentStatusPill, TripStatusPill } from '@/components/domain/StatusPill'
 import { ErrorState } from '@/components/ui/States'
+import { formatClock } from '@/lib/format'
 import {
   goodsCategoryLabel,
   shipmentStatusLabel,
@@ -298,11 +299,11 @@ export function TripsPage() {
 
 // --------------------------------------------------------------- shipments
 
-export function LockedTag() {
+export function LockedTag({ until }: { until?: string | null }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-marigold px-2 py-0.5 text-xs font-bold text-ink">
       <KeyRound className="size-3" aria-hidden="true" />
-      Code locked
+      {until ? `Code locked until ${formatClock(until)}` : 'Code locked'}
     </span>
   )
 }
@@ -338,8 +339,12 @@ export function ShipmentsPage() {
       cell: (s) => (
         <Person
           name={s.shipper.businessName ?? s.shipper.fullName}
-          sub={phoneLocal(s.shipper.phone)}
-          to={`/admin/users/${s.shipper.id}`}
+          sub={
+            s.bookedByCarrier
+              ? `Carrier's customer · ${phoneLocal(s.shipper.phone)}`
+              : phoneLocal(s.shipper.phone)
+          }
+          to={s.shipper.id ? `/admin/users/${s.shipper.id}` : undefined}
         />
       ),
     },
@@ -371,7 +376,7 @@ export function ShipmentsPage() {
       cell: (s) => (
         <span className="flex flex-wrap items-center gap-1.5">
           <ShipmentStatusPill status={s.status} />
-          {s.otpLocked && <LockedTag />}
+          {s.otpLocked && <LockedTag until={s.otpLockedUntil} />}
         </span>
       ),
     },

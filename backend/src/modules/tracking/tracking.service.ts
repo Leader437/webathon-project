@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ShipmentStatus } from '@prisma/client';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import {
   forbidden,
@@ -10,6 +11,14 @@ import { CITY_SELECT, toCity } from '../../common/mappers';
 import { toDateString } from '../../common/utils/dates';
 import { PrismaService } from '../../prisma/prisma.service';
 import { bulkTransition } from '../shipments/shipment-events';
+
+/** A shipment whose truck's check-ins its shipper and tracking link may see. */
+const LIVE_STATUSES: ShipmentStatus[] = [
+  'ACCEPTED',
+  'PICKED_UP',
+  'IN_TRANSIT',
+  'DELIVERED',
+];
 
 @Injectable()
 export class TrackingService {
@@ -77,8 +86,9 @@ export class TrackingService {
     });
     if (!trip) throw notFound('Trip');
     if (trip.carrierId !== viewer.id) {
+      // Only shippers whose booking on this truck was accepted (or is on the way / delivered).
       const hasShipment = await this.prisma.shipment.count({
-        where: { tripId, shipperId: viewer.id },
+        where: { tripId, shipperId: viewer.id, status: { in: LIVE_STATUSES } },
       });
       if (viewer.role !== 'SHIPPER' || hasShipment === 0)
         throw forbidden('You cannot see check-ins for this trip.');
@@ -105,7 +115,6 @@ export class TrackingService {
         status: true,
         pickupStopId: true,
         dropStopId: true,
-        pickedUpAt: true,
         deliveredAt: true,
         tripId: true,
         proof: { select: { id: true } },
@@ -128,9 +137,14 @@ export class TrackingService {
     });
     if (!s) throw notFound('Tracking link');
 
-    const checkIns = s.pickedUpAt
+    // The truck's live check-ins from the start of the trip, once this load is
+    // booked; after delivery the list stops at the delivery time.
+    const checkIns = LIVE_STATUSES.includes(s.status)
       ? await this.prisma.tripCheckIn.findMany({
-          where: { tripId: s.tripId, createdAt: { gte: s.pickedUpAt } },
+          where: {
+            tripId: s.tripId,
+            ...(s.deliveredAt ? { createdAt: { lte: s.deliveredAt } } : {}),
+          },
           include: { city: { select: CITY_SELECT } },
           orderBy: { createdAt: 'desc' },
         })

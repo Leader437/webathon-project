@@ -16,7 +16,11 @@ import {
 import { Roles } from '../../common/decorators/roles.decorator';
 import { parseEnumList } from '../../common/validation';
 import { StatusQuery } from '../trips/dto/trip.dto';
-import { CreateShipmentDto, ReasonDto } from './dto/shipment.dto';
+import {
+  CreateShipmentDto,
+  DirectBookingDto,
+  ReasonDto,
+} from './dto/shipment.dto';
 import { ShipmentsService } from './shipments.service';
 
 @Controller('shipments')
@@ -101,5 +105,21 @@ export class ShipmentsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.shipments.inTransit(id, user);
+  }
+}
+
+@Controller('trips')
+export class DirectBookingsController {
+  constructor(private readonly shipments: ShipmentsService) {}
+
+  /** Carrier books space on their own open trip for an off-platform customer. */
+  @Post(':id/bookings')
+  @Roles('CARRIER')
+  createDirect(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DirectBookingDto,
+  ) {
+    return this.shipments.createDirect(id, user, dto);
   }
 }

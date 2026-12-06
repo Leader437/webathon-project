@@ -100,3 +100,28 @@ export function useCreateCheckIn(id: string) {
     onSuccess: invalidate,
   })
 }
+
+export interface DirectBookingInput {
+  partyName: string
+  partyPhone: string
+  pickupCityId: number
+  dropCityId: number
+  weightKg: number
+  goodsCategory: string
+  goodsDescription: string
+  pickupAddress: string
+  dropAddress: string
+  receiverName: string
+  receiverPhone: string
+  notes?: string
+}
+
+/** Carrier books space on their own open trip for a customer who is not on WapsiLoad. */
+export function useCreateDirectBooking(tripId: string) {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: (input: DirectBookingInput) =>
+      http.post<Shipment>(`/trips/${tripId}/bookings`, input),
+    onSuccess: invalidate,
+  })
+}

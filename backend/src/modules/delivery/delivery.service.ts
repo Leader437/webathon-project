@@ -8,11 +8,27 @@ import {
   validationFailed,
 } from '../../common/errors';
 import { otpCode, safeEqual } from '../../common/utils/codes';
+import { timeKarachi } from '../../common/utils/dates';
 import { config } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { ShipmentsService } from '../shipments/shipments.service';
 
 export const MAX_OTP_ATTEMPTS = 5;
+/** How long delivery stays locked after the 5th wrong code. */
+export const OTP_LOCK_MINUTES = 30;
+
+function lockedError(until: Date) {
+  const minutesLeft = Math.max(
+    1,
+    Math.ceil((until.getTime() - Date.now()) / 60_000),
+  );
+  return new AppException(
+    'OTP_LOCKED',
+    `Too many wrong codes. Delivery is locked until ${timeKarachi(until)} (${minutesLeft} min). Ask the shipper to confirm the code.`,
+    { lockedUntil: until.toISOString(), retryAfterSeconds: minutesLeft * 60 },
+  );
+}
 type AllowedMime = 'image/jpeg' | 'image/png' | 'image/webp';
 
 export interface UploadedPhoto {
@@ -46,6 +62,7 @@ export class DeliveryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly shipments: ShipmentsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** PICKED_UP/IN_TRANSIT → DELIVERED after OTP + photo; auto-completes the trip when nothing is left. */
@@ -61,12 +78,8 @@ export class DeliveryService {
         'Only a picked-up or in-transit shipment can be delivered.',
       );
     }
-    if (s.otpFailedAttempts >= MAX_OTP_ATTEMPTS) {
-      throw new AppException(
-        'OTP_LOCKED',
-        'Too many wrong codes. Delivery is locked for this shipment.',
-      );
-    }
+    if (s.otpLockedUntil && s.otpLockedUntil > new Date())
+      throw lockedError(s.otpLockedUntil);
 
     if (!photo)
       throw validationFailed('photo', 'A delivery photo is required.');
@@ -80,30 +93,7 @@ export class DeliveryService {
       );
 
     if (!s.otpCode || !safeEqual(otp, s.otpCode)) {
-      // Conditional increment: concurrent wrong guesses can never push the counter past the limit.
-      const bumped = await this.prisma.shipment.updateMany({
-        where: { id, otpFailedAttempts: { lt: MAX_OTP_ATTEMPTS } },
-        data: { otpFailedAttempts: { increment: 1 } },
-      });
-      if (bumped.count === 0) {
-        throw new AppException(
-          'OTP_LOCKED',
-          'Too many wrong codes. Delivery is locked for this shipment.',
-        );
-      }
-      const updated = await this.prisma.shipment.findUniqueOrThrow({
-        where: { id },
-        select: { otpFailedAttempts: true },
-      });
-      const attemptsLeft = Math.max(
-        0,
-        MAX_OTP_ATTEMPTS - updated.otpFailedAttempts,
-      );
-      throw new AppException(
-        'OTP_INCORRECT',
-        `Incorrect delivery code. ${attemptsLeft} attempt(s) left.`,
-        { attemptsLeft },
-      );
+      throw await this.wrongCode(s);
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -116,6 +106,7 @@ export class DeliveryService {
         {
           deliveredAt: new Date(),
           otpCode: null,
+          otpLockedUntil: null,
         },
       );
       await tx.deliveryProof.create({
@@ -144,6 +135,74 @@ export class DeliveryService {
   }
 
   /**
+   * Counts a wrong code in one atomic UPDATE. A lock that has run out starts a
+   * fresh count; the 5th wrong code in a row sets a 30-minute lock and alerts
+   * the shipper. Concurrent guesses can never push past the limit.
+   */
+  private async wrongCode(s: {
+    id: string;
+    shipperId: string | null;
+    referenceCode: string;
+  }): Promise<AppException> {
+    const rows = await this.prisma.$queryRaw<
+      { attempts: number; locked_until: Date | null }[]
+    >`
+      UPDATE shipments AS sh SET
+        otp_failed_attempts = calc.next,
+        otp_locked_until = CASE WHEN calc.next >= ${MAX_OTP_ATTEMPTS}::int
+          THEN now() + make_interval(mins => ${OTP_LOCK_MINUTES}::int) ELSE NULL END,
+        updated_at = now()
+      FROM (
+        SELECT id,
+               CASE WHEN otp_locked_until IS NOT NULL AND otp_locked_until <= now()
+                    THEN 1 ELSE otp_failed_attempts + 1 END AS next
+          FROM shipments
+         WHERE id = ${s.id}::uuid
+           AND (otp_locked_until IS NULL OR otp_locked_until <= now())
+           AND (otp_failed_attempts < ${MAX_OTP_ATTEMPTS}::int OR otp_locked_until IS NOT NULL)
+           FOR UPDATE
+      ) AS calc
+      WHERE sh.id = calc.id
+      RETURNING sh.otp_failed_attempts AS attempts, sh.otp_locked_until AS locked_until`;
+
+    const row = rows[0];
+    if (!row) {
+      // Someone else's guess locked it first.
+      const now = await this.prisma.shipment.findUniqueOrThrow({
+        where: { id: s.id },
+        select: { otpLockedUntil: true },
+      });
+      return lockedError(
+        now.otpLockedUntil ?? new Date(Date.now() + OTP_LOCK_MINUTES * 60_000),
+      );
+    }
+    if (row.locked_until) {
+      await this.alertShipper(s, row.locked_until);
+      return lockedError(row.locked_until);
+    }
+    const attemptsLeft = Math.max(0, MAX_OTP_ATTEMPTS - row.attempts);
+    return new AppException(
+      'OTP_INCORRECT',
+      `Incorrect delivery code. ${attemptsLeft} attempt(s) left.`,
+      { attemptsLeft },
+    );
+  }
+
+  private async alertShipper(
+    s: { id: string; shipperId: string | null; referenceCode: string },
+    until: Date,
+  ) {
+    if (!s.shipperId) return; // direct booking: the carrier already sees the error
+    await this.notifications.create({
+      userId: s.shipperId,
+      shipmentId: s.id,
+      kind: 'OTP_LOCKED',
+      title: `5 wrong delivery codes on ${s.referenceCode}`,
+      body: `The driver entered a wrong delivery code 5 times. Delivery is locked until ${timeKarachi(until)}. Check that your receiver has the right code, or issue a new one.`,
+    });
+  }
+
+  /**
    * Shipper issues a fresh delivery code (e.g. after the 5-attempt lock or if the
    * code leaked). Resets the attempt counter. Conditional on status, so it cannot
    * revive a delivered or closed shipment.
@@ -159,7 +218,7 @@ export class DeliveryService {
     const code = otpCode();
     const n = await this.prisma.shipment.updateMany({
       where: { id, status: { in: ['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'] } },
-      data: { otpCode: code, otpFailedAttempts: 0 },
+      data: { otpCode: code, otpFailedAttempts: 0, otpLockedUntil: null },
     });
     if (n.count === 0) {
       throw invalidState(
