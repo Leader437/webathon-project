@@ -1,0 +1,57 @@
+# WapsiLoad — Environment Variables
+
+Placeholder values only. Real values live in: local `.env` files (git-ignored), Render environment settings (backend), Vercel project settings (frontend). Each app commits a `.env.example`.
+
+Backend variables are validated at startup; the process exits with a clear message if a required variable is missing or invalid.
+
+## Backend (`backend/.env`, Render)
+
+| Variable | Required | Secret | Example placeholder | Purpose |
+|---|:-:|:-:|---|---|
+| `NODE_ENV` | ✓ | No | `development` | `development` \| `test` \| `production` — toggles secure cookies, Swagger, log format |
+| `PORT` | – | No | `3000` | HTTP port (Render injects its own) |
+| `DATABASE_URL` | ✓ | **Yes** | `postgresql://USER:PASSWORD@ep-xxxx-pooler.ap-southeast-1.aws.neon.tech/wapsiload?sslmode=require&pgbouncer=true&connect_timeout=15` | Pooled Neon connection used by the app |
+| `DIRECT_URL` | ✓ | **Yes** | `postgresql://USER:PASSWORD@ep-xxxx.ap-southeast-1.aws.neon.tech/wapsiload?sslmode=require` | Direct Neon connection for `prisma migrate` |
+| `JWT_ACCESS_SECRET` | ✓ | **Yes** | `replace-with-64-random-chars` | Signs access JWTs (≥ 32 chars enforced) |
+| `JWT_ACCESS_TTL` | – | No | `15m` | Access token lifetime |
+| `REFRESH_TOKEN_TTL_DAYS` | – | No | `7` | Refresh token lifetime (opaque random token, stored hashed) |
+| `CORS_ORIGINS` | ✓ | No | `http://localhost:5173,https://wapsiload.vercel.app` | Comma-separated allowed origins (direct calls; proxied calls are same-origin) |
+| `PUBLIC_APP_URL` | ✓ | No | `https://wapsiload.vercel.app` | Used to build tracking links `PUBLIC_APP_URL/track/<token>` |
+| `TRUST_PROXY` | – | No | `true` | Trust `X-Forwarded-*` from Render/Vercel for client IP and secure cookies |
+| `PLATFORM_COMMISSION_BPS` | – | No | `500` | Commission in basis points (500 = 5 %) — subject to Q1 |
+| `ROAD_DISTANCE_FACTOR` | – | No | `1.2` | Multiplier from great-circle to estimated road distance |
+| `MAX_UPLOAD_BYTES` | – | No | `1048576` | Max delivery photo size |
+| `BCRYPT_ROUNDS` | – | No | `12` | Password hashing cost |
+| `ENABLE_SWAGGER` | – | No | `true` | Serve `/api/docs` (default off in production) |
+| `LOG_LEVEL` | – | No | `info` | `error` \| `warn` \| `info` \| `debug` |
+| `SEED_DEMO_DATA` | – | No | `false` | When `true`, `prisma db seed` also inserts demo users/trucks/trips |
+
+## Frontend (`frontend/.env`, Vercel)
+
+All `VITE_*` variables are embedded in the browser bundle and are therefore **public**. Never put secrets here.
+
+| Variable | Required | Secret | Example placeholder | Purpose |
+|---|:-:|:-:|---|---|
+| `VITE_API_BASE_URL` | – | No (public) | `/api` | API base path. Default `/api` (Vite proxy locally, Vercel rewrite in production) |
+| `VITE_ENABLE_MSW` | – | No (public) | `false` | Use mock API handlers in development (Phase 3) |
+| `DEV_API_PROXY_TARGET` | – | No (build-time only, not exposed) | `http://localhost:3000` | Read by `vite.config.ts` for the local `/api` proxy |
+
+## CI (GitHub Actions)
+
+Defined inline in the workflow; non-sensitive, CI-only values:
+
+| Variable | Value | Purpose |
+|---|---|---|
+| `DATABASE_URL` / `DIRECT_URL` | `postgresql://postgres:postgres@localhost:5432/wapsiload_test` | Ephemeral Postgres service container |
+| `JWT_ACCESS_SECRET` | `ci-only-not-a-secret-…` | Tests only |
+| `NODE_ENV` | `test` | |
+
+No GitHub repository secrets are required for the planned pipeline.
+
+## Where each value is set
+
+| Environment | Backend | Frontend |
+|---|---|---|
+| Local | `backend/.env` (copy of `.env.example`, Neon `dev` branch URLs) | `frontend/.env` (optional) |
+| CI | workflow `env:` | workflow `env:` |
+| Production | Render → Environment | Vercel → Settings → Environment Variables |
