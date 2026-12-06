@@ -3,19 +3,20 @@
 
 /* Design tokens — see docs/UI_UX_GUIDELINES.md §2. */
 @theme {
-  --color-ink: #16352e;
-  --color-limewash: #f3f5f0;
+  /* "Night highway" palette: navy ink, royal action, headlight amber cargo, teal route. */
+  --color-ink: #0e1730;
+  --color-limewash: #f6f4ef;
   --color-sheet: #ffffff;
-  --color-lacquer: #0f6b4e;
-  --color-lacquer-50: #e4f1ec;
-  --color-marigold: #f2b21b;
-  --color-marigold-50: #fdf3d7;
-  --color-cobalt: #2747c7;
-  --color-cobalt-50: #e7ecfb;
-  --color-chili: #c42b1c;
-  --color-chili-50: #fbe7e4;
-  --color-dust: #d5dbd3;
-  --color-muted: #5b6b65;
+  --color-lacquer: #1f3fbf;
+  --color-lacquer-50: #e8ecfb;
+  --color-marigold: #f5a623;
+  --color-marigold-50: #fef1d9;
+  --color-cobalt: #0b7f8e;
+  --color-cobalt-50: #dff4f6;
+  --color-chili: #d2382a;
+  --color-chili-50: #fce8e5;
+  --color-dust: #dad7cf;
+  --color-muted: #5c6478;
 
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
   --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
@@ -36,7 +37,7 @@
   --radius-sheet: 16px;
   --radius-bed: 3px;
 
-  --shadow-float: 0 8px 24px -8px rgb(22 53 46 / 0.25);
+  --shadow-float: 0 8px 24px -8px rgb(14 23 48 / 0.25);
 }
 
 @layer base {
