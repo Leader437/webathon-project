@@ -22,7 +22,11 @@ import { normalizePhone } from '../../common/utils/phone';
 import { PrismaService } from '../../prisma/prisma.service';
 import { commission, quote } from '../pricing/pricing.calc';
 import { PricingService } from '../pricing/pricing.service';
-import { CreateShipmentDto } from './dto/shipment.dto';
+import {
+  CreateShipmentDto,
+  DirectBookingDto,
+  ShipmentDetailsDto,
+} from './dto/shipment.dto';
 
 type Tx = Prisma.TransactionClient;
 
@@ -93,27 +97,9 @@ export class ShipmentsService {
   // ───────────────────────── create ─────────────────────────
 
   async create(shipper: AuthUser, dto: CreateShipmentDto) {
-    const trip = await this.prisma.trip.findUnique({
-      where: { id: dto.tripId },
-      include: { stops: { orderBy: { seq: 'asc' }, include: { city: true } } },
-    });
-    if (!trip) throw notFound('Trip');
+    const { trip, pickup, drop, priced } = await this.prepare(dto.tripId, dto);
     if (trip.status !== 'OPEN')
       throw invalidState('This trip is no longer taking bookings.');
-
-    const pickup = trip.stops.find((s) => s.cityId === dto.pickupCityId);
-    const drop = trip.stops.find((s) => s.cityId === dto.dropCityId);
-    if (!pickup || !drop || pickup.seq >= drop.seq) {
-      throw new AppException(
-        'VALIDATION_FAILED',
-        'This truck does not pass through these cities in that order.',
-        {
-          fields: {
-            dropCityId: ['must come after pickupCityId on the trip route'],
-          },
-        },
-      );
-    }
     const freeKg = trip.capacityKg - trip.bookedKg;
     if (dto.weightKg > freeKg) {
       throw new AppException(
@@ -132,6 +118,109 @@ export class ShipmentsService {
     });
     if (active) throw this.duplicateActive();
 
+    const id = await this.insertWithReference(async (tx, referenceCode) => {
+      const s = await tx.shipment.create({
+        data: {
+          ...this.details(dto, priced),
+          referenceCode,
+          tripId: trip.id,
+          shipperId: shipper.id,
+          pickupStopId: pickup.id,
+          dropStopId: drop.id,
+        },
+        select: { id: true },
+      });
+      await tx.shipmentEvent.create({
+        data: {
+          shipmentId: s.id,
+          fromStatus: null,
+          toStatus: 'REQUESTED',
+          actorId: shipper.id,
+        },
+      });
+      return s.id;
+    });
+    return this.view(id, shipper);
+  }
+
+  /**
+   * Carrier books space on their own open trip for a customer who is not on
+   * WapsiLoad. Skips the request step: capacity is reserved and the shipment
+   * starts ACCEPTED, with a delivery code and tracking link for the carrier
+   * to pass on.
+   */
+  async createDirect(tripId: string, carrier: AuthUser, dto: DirectBookingDto) {
+    const { trip, pickup, drop, priced } = await this.prepare(tripId, dto);
+    if (trip.carrierId !== carrier.id)
+      throw forbidden('This is not your trip.');
+    if (trip.status !== 'OPEN')
+      throw invalidState('Space can only be booked while the trip is open.');
+
+    const partyName = dto.partyName;
+    const id = await this.insertWithReference(async (tx, referenceCode) => {
+      await this.reserve(
+        tx,
+        trip.id,
+        dto.weightKg,
+        'Space can only be booked while the trip is open.',
+      );
+      const now = new Date();
+      const s = await tx.shipment.create({
+        data: {
+          ...this.details(dto, priced),
+          referenceCode,
+          tripId: trip.id,
+          shipperId: null,
+          partyName,
+          partyPhone: normalizePhone(dto.partyPhone),
+          pickupStopId: pickup.id,
+          dropStopId: drop.id,
+          status: 'ACCEPTED',
+          acceptedAt: now,
+          otpCode: otpCode(),
+          trackingToken: trackingToken(),
+        },
+        select: { id: true },
+      });
+      await tx.shipmentEvent.create({
+        data: {
+          shipmentId: s.id,
+          fromStatus: null,
+          toStatus: 'ACCEPTED',
+          actorId: carrier.id,
+          note: `Booked by the carrier for ${partyName}`.slice(0, 300),
+        },
+      });
+      return s.id;
+    });
+    return this.view(id, carrier);
+  }
+
+  /** Loads the trip, checks the pickup → drop segment and prices it. */
+  private async prepare(
+    tripId: string,
+    dto: { pickupCityId: number; dropCityId: number; weightKg: number },
+  ) {
+    const trip = await this.prisma.trip.findUnique({
+      where: { id: tripId },
+      include: { stops: { orderBy: { seq: 'asc' }, include: { city: true } } },
+    });
+    if (!trip) throw notFound('Trip');
+
+    const pickup = trip.stops.find((s) => s.cityId === dto.pickupCityId);
+    const drop = trip.stops.find((s) => s.cityId === dto.dropCityId);
+    if (!pickup || !drop || pickup.seq >= drop.seq) {
+      throw new AppException(
+        'VALIDATION_FAILED',
+        'This truck does not pass through these cities in that order.',
+        {
+          fields: {
+            dropCityId: ['must come after pickupCityId on the trip route'],
+          },
+        },
+      );
+    }
+
     // Pricing snapshot (business rules 13–14).
     const segment = trip.stops
       .filter((s) => s.seq >= pickup.seq && s.seq <= drop.seq)
@@ -143,46 +232,41 @@ export class ShipmentsService {
     });
     const bps = config().commissionBps;
     const c = commission(q.freightPaisa, bps);
+    return { trip, pickup, drop, priced: { q, bps, c } };
+  }
 
+  private details(
+    dto: ShipmentDetailsDto,
+    { q, bps, c }: Awaited<ReturnType<ShipmentsService['prepare']>>['priced'],
+  ) {
+    return {
+      weightKg: dto.weightKg,
+      goodsCategory: dto.goodsCategory,
+      goodsDescription: dto.goodsDescription,
+      pickupAddress: dto.pickupAddress,
+      dropAddress: dto.dropAddress,
+      receiverName: dto.receiverName,
+      receiverPhone: normalizePhone(dto.receiverPhone),
+      notes: dto.notes ?? null,
+      distanceKm: q.distanceKm,
+      ratePerKgPaisa: q.ratePerKgPaisa,
+      freightPaisa: q.freightPaisa,
+      commissionBps: bps,
+      commissionPaisa: c.commissionPaisa,
+      carrierPayoutPaisa: c.carrierPayoutPaisa,
+      fullTruckEstimatePaisa: q.fullTruckEstimatePaisa,
+    };
+  }
+
+  /** Runs `insert` in a transaction, retrying on the rare reference-code collision. */
+  private async insertWithReference(
+    insert: (tx: Tx, referenceCode: string) => Promise<string>,
+  ): Promise<string> {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
-        const id = await this.prisma.$transaction(async (tx) => {
-          const s = await tx.shipment.create({
-            data: {
-              referenceCode: referenceCode(),
-              tripId: trip.id,
-              shipperId: shipper.id,
-              pickupStopId: pickup.id,
-              dropStopId: drop.id,
-              weightKg: dto.weightKg,
-              goodsCategory: dto.goodsCategory,
-              goodsDescription: dto.goodsDescription,
-              pickupAddress: dto.pickupAddress,
-              dropAddress: dto.dropAddress,
-              receiverName: dto.receiverName,
-              receiverPhone: normalizePhone(dto.receiverPhone),
-              notes: dto.notes ?? null,
-              distanceKm: q.distanceKm,
-              ratePerKgPaisa: q.ratePerKgPaisa,
-              freightPaisa: q.freightPaisa,
-              commissionBps: bps,
-              commissionPaisa: c.commissionPaisa,
-              carrierPayoutPaisa: c.carrierPayoutPaisa,
-              fullTruckEstimatePaisa: q.fullTruckEstimatePaisa,
-            },
-            select: { id: true },
-          });
-          await tx.shipmentEvent.create({
-            data: {
-              shipmentId: s.id,
-              fromStatus: null,
-              toStatus: 'REQUESTED',
-              actorId: shipper.id,
-            },
-          });
-          return s.id;
-        });
-        return this.view(id, shipper);
+        return await this.prisma.$transaction((tx) =>
+          insert(tx, referenceCode()),
+        );
       } catch (e) {
         if (
           e instanceof Prisma.PrismaClientKnownRequestError &&
@@ -198,32 +282,43 @@ export class ShipmentsService {
     throw new Error('Could not allocate a unique reference code');
   }
 
+  /** Atomically adds kg to an OPEN trip's booked space, or throws. */
+  private async reserve(
+    tx: Tx,
+    tripId: string,
+    kg: number,
+    closedMessage = 'Space can only be reserved while the trip is open.',
+  ) {
+    const reserved = await tx.$executeRaw`
+      UPDATE trips
+         SET booked_kg = booked_kg + ${kg}, updated_at = now()
+       WHERE id = ${tripId}::uuid AND status = 'OPEN' AND booked_kg + ${kg} <= capacity_kg`;
+    if (reserved > 0) return;
+    const trip = await tx.trip.findUniqueOrThrow({
+      where: { id: tripId },
+      select: { status: true, capacityKg: true, bookedKg: true },
+    });
+    if (trip.status !== 'OPEN') throw invalidState(closedMessage);
+    const availableKg = trip.capacityKg - trip.bookedKg;
+    throw new AppException(
+      'CAPACITY_EXCEEDED',
+      `Not enough free space: ${availableKg} kg available.`,
+      { availableKg },
+    );
+  }
+
   // ───────────────────────── carrier actions ─────────────────────────
 
   /** REQUESTED → ACCEPTED with atomic capacity reservation (SYSTEM_ARCHITECTURE.md §4.4). */
   async accept(id: string, carrier: AuthUser) {
     const s = await this.loadForCarrier(id, carrier);
     await this.prisma.$transaction(async (tx) => {
-      const reserved = await tx.$executeRaw`
-        UPDATE trips
-           SET booked_kg = booked_kg + ${s.weightKg}, updated_at = now()
-         WHERE id = ${s.tripId}::uuid AND status = 'OPEN' AND booked_kg + ${s.weightKg} <= capacity_kg`;
-      if (reserved === 0) {
-        const trip = await tx.trip.findUniqueOrThrow({
-          where: { id: s.tripId },
-          select: { status: true, capacityKg: true, bookedKg: true },
-        });
-        if (trip.status !== 'OPEN')
-          throw invalidState(
-            'Requests can only be accepted while the trip is open.',
-          );
-        const availableKg = trip.capacityKg - trip.bookedKg;
-        throw new AppException(
-          'CAPACITY_EXCEEDED',
-          `Not enough free space: ${availableKg} kg available.`,
-          { availableKg },
-        );
-      }
+      await this.reserve(
+        tx,
+        s.tripId,
+        s.weightKg,
+        'Requests can only be accepted while the trip is open.',
+      );
       await this.transition(tx, s.id, ['REQUESTED'], 'ACCEPTED', carrier.id, {
         acceptedAt: new Date(),
         otpCode: otpCode(),
@@ -291,7 +386,7 @@ export class ShipmentsService {
     id: string,
     actorId: string,
     reason: string | undefined,
-    authorize: (s: { shipperId: string }) => void = () => undefined,
+    authorize: (s: { shipperId: string | null }) => void = () => undefined,
     after?: (tx: Tx) => Promise<unknown>,
   ) {
     const s = await this.prisma.shipment.findUnique({
@@ -344,6 +439,9 @@ export class ShipmentsService {
         status: true,
         otpCode: true,
         otpFailedAttempts: true,
+        otpLockedUntil: true,
+        shipperId: true,
+        referenceCode: true,
         trip: { select: { carrierId: true, status: true } },
       },
     });

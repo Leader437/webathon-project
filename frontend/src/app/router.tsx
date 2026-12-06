@@ -107,6 +107,13 @@ export const router = createBrowserRouter([
                 element: page(() => import('@/features/trips/ManageTripPage'), 'ManageTripPage'),
               },
               {
+                path: 'my-trips/:id/book',
+                element: page(
+                  () => import('@/features/trips/BookForCustomerPage'),
+                  'BookForCustomerPage',
+                ),
+              },
+              {
                 path: 'requests',
                 element: page(() => import('@/features/trips/RequestsPage'), 'RequestsPage'),
               },

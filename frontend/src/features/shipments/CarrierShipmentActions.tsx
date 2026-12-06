@@ -5,6 +5,7 @@ import { errorMessage } from '@/components/ui/States'
 import type { Shipment } from '@/types/api'
 import { useShipmentAction, type ShipmentAction } from './api'
 import { DeliverDialog } from './DeliverDialog'
+import { LockTag } from './LockNotice'
 
 const DONE: Record<ShipmentAction, string> = {
   accept: 'Booking accepted',
@@ -66,7 +67,7 @@ export function CarrierShipmentActions({
     case 'PICKED_UP':
     case 'IN_TRANSIT':
       return (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {shipment.status === 'PICKED_UP' && (
             <Button
               variant="secondary"
@@ -80,6 +81,7 @@ export function CarrierShipmentActions({
           <Button variant="cargo" size="sm" onClick={() => setDelivering(true)}>
             Confirm delivery
           </Button>
+          <LockTag until={shipment.deliveryLockedUntil} />
           {delivering && (
             <DeliverDialog shipment={shipment} open onClose={() => setDelivering(false)} />
           )}

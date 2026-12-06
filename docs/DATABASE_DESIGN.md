@@ -26,6 +26,7 @@ PostgreSQL 16 on Neon. ORM: **Prisma** (ADR-002). All tables use `snake_case` na
 | `delivery_proofs` | Proof-of-delivery photo (1:1 with a delivered shipment) |
 | `ratings` | Two-way ratings after delivery |
 | `admin_actions` | Append-only audit log of admin-panel actions (built with the admin panel) |
+| `notifications` | In-app alerts per user (first kind: `OTP_LOCKED` for the shipper) |
 
 `trip_stops` is the only junction-style table (many-to-many between trips and cities, with an ordering payload).
 
@@ -235,7 +236,7 @@ Indexes: unique(phone), unique(email).
 FK `user_id` → users ON DELETE CASCADE. UNIQUE(token_hash). Index(user_id), Index(family_id). Expired rows purged opportunistically on login.
 
 ### cities
-`id` serial PK, `name` varchar(60) UNIQUE, `name_ur` varchar(60), `slug` varchar(60) UNIQUE, `province` enum, `latitude numeric(9,6)`, `longitude numeric(9,6)`. Seeded (~25 cities: Karachi, Hyderabad, Nawabshah, Sukkur, Larkana, Rahim Yar Khan, Bahawalpur, Multan, Dera Ghazi Khan, Sahiwal, Okara, Faisalabad, Jhang, Sargodha, Lahore, Gujranwala, Sialkot, Gujrat, Jhelum, Rawalpindi, Islamabad, Peshawar, Mardan, Dera Ismail Khan, Quetta). Read-only via API.
+`id` serial PK, `name` varchar(60) UNIQUE, `name_ur` varchar(60), `slug` varchar(60) UNIQUE, `province` enum, `latitude numeric(9,6)`, `longitude numeric(9,6)`. Seeded (~25 cities: Karachi, Hyderabad, Nawabshah, Sukkur, Larkana, Rahim Yar Khan, Bahawalpur, Multan, Dera Ghazi Khan, Sahiwal, Okara, Faisalabad, Jhang, Sargodha, Lahore, Gujranwala, Sialkot, Gujrat, Jhelum, Rawalpindi, Islamabad, Peshawar, Mardan, Dera Ismail Khan, Quetta). Migration `20261207090000_more_cities_direct_bookings_otp_lockout` adds 51 more across Sindh, Punjab, KP, Balochistan, GB and AJK (`ON CONFLICT DO NOTHING`; 76 in total). `prisma/seed.ts` carries the same list; keep both in step. Read-only via API.
 
 ### trucks
 | Column | Constraints |
@@ -274,7 +275,8 @@ UNIQUE(trip_id, seq), UNIQUE(trip_id, city_id) (no repeated city on a route), CH
 |---|---|
 | reference_code | varchar(12) UNIQUE, human-friendly (`WL-` + 6 chars from an unambiguous alphabet) |
 | trip_id | FK → trips ON DELETE RESTRICT |
-| shipper_id | FK → users ON DELETE RESTRICT |
+| shipper_id | FK → users ON DELETE RESTRICT; **NULL for a direct booking** (the carrier booked space for their own customer) |
+| party_name / party_phone | varchar(100) / varchar(13) NULL: the direct-booking customer. CHECK `shipments_shipper_or_party_chk`: either `shipper_id` is set, or both party fields are |
 | pickup_stop_id / drop_stop_id | FK → trip_stops ON DELETE RESTRICT; service checks pickup.seq < drop.seq and both belong to trip_id |
 | weight_kg | int NOT NULL CHECK > 0 |
 | goods_description | varchar(200) NOT NULL |
@@ -285,6 +287,7 @@ UNIQUE(trip_id, seq), UNIQUE(trip_id, city_id) (no repeated city on a route), CH
 | rate_per_kg_paisa, freight_paisa, commission_bps, commission_paisa, carrier_payout_paisa, full_truck_estimate_paisa | int NOT NULL, CHECK ≥ 0; CHECK `freight_paisa = commission_paisa + carrier_payout_paisa` |
 | otp_code | char(6) NULL (set on acceptance; cleared on delivery) |
 | otp_failed_attempts | smallint default 0 CHECK 0–5 |
+| otp_locked_until | timestamptz NULL: set to now() + 30 min by the 5th wrong code; delivery refused until then. An expired lock restarts the count at the next wrong code; a new code or admin reset clears it |
 | tracking_token | varchar(43) UNIQUE NULL (base64url of 32 random bytes; set on acceptance) |
 | status | `ShipmentStatus` default `REQUESTED` |
 
@@ -303,6 +306,9 @@ FK shipment_id → shipments ON DELETE CASCADE, **UNIQUE** (one proof per shipme
 ### admin_actions
 Added by migration `20261206120000_admin_actions` (additive). `id uuid PK`, `admin_id` FK → users ON DELETE SET NULL, `action varchar(40)` (USER_SUSPENDED, USER_REACTIVATED, TRIP_CANCELLED, SHIPMENT_CANCELLED, SHIPMENT_OTP_RESET), `target_type varchar(20)` CHECK in (`USER`,`TRIP`,`SHIPMENT`), `target_id uuid`, `reason varchar(300)`, `created_at timestamptz`. Index(created_at DESC), Index(target_type, target_id). Append-only: written in the same transaction as the change it records; no update/delete endpoints.
 
+### notifications
+Added by migration `20261207090000_…`. `id uuid PK`, `user_id` FK → users ON DELETE CASCADE, `shipment_id` FK → shipments ON DELETE CASCADE NULL, `kind varchar(30)`, `title varchar(120)`, `body varchar(300)`, `read_at timestamptz NULL`, `created_at`. Index(user_id, created_at DESC). Written by the delivery service when a code lock starts.
+
 ### ratings
 FK shipment_id → shipments ON DELETE CASCADE; FK rater_id, ratee_id → users. `stars smallint CHECK 1–5`, `comment varchar(500)`. **UNIQUE(shipment_id, rater_id)**, CHECK rater_id <> ratee_id. Index(ratee_id, created_at DESC).
 
@@ -310,7 +316,9 @@ FK shipment_id → shipments ON DELETE CASCADE; FK rater_id, ratee_id → users.
 
 | Rule | Mechanism |
 |---|---|
-| No overbooking | CHECK on trips + conditional `UPDATE … WHERE booked_kg + w <= capacity_kg` in a transaction |
+| No overbooking | CHECK on trips + conditional `UPDATE … WHERE booked_kg + w <= capacity_kg` in a transaction (accepts and direct bookings share one helper) |
+| Code lock counts every wrong attempt once | One `UPDATE … FROM (SELECT … FOR UPDATE)` increments attempts and sets `otp_locked_until` atomically |
+| Shipment has an owner | CHECK `shipments_shipper_or_party_chk` |
 | No duplicate active request | Partial unique index on shipments |
 | Unique phone / truck reg / tracking token | UNIQUE constraints |
 | Ordered, non-repeating stops | UNIQUE(trip_id, seq), UNIQUE(trip_id, city_id) |

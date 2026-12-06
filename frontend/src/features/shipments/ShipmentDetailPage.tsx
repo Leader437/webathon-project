@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Copy, MessageCircle, Phone } from 'lucide-react'
+import { Copy, KeyRound, MessageCircle, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, ListSkeleton, Panel, errorMessage } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
@@ -11,8 +11,10 @@ import { useMe } from '@/features/auth/api'
 import { formatKg, formatMoney, formatTripDate } from '@/lib/format'
 import { goodsCategoryLabel, shipmentStatusLabel, truckTypeShort } from '@/lib/labels'
 import type { Shipment, ShipmentStatus } from '@/types/api'
-import { proofUrl, useShipment, useShipmentAction } from './api'
+import { proofUrl, useRegenerateOtp, useShipment, useShipmentAction } from './api'
 import { CarrierShipmentActions } from './CarrierShipmentActions'
+import { LiveCheckIns } from './LiveCheckIns'
+import { LockNotice } from './LockNotice'
 
 const FLOW: { status: ShipmentStatus; at: (s: Shipment) => string | null }[] = [
   { status: 'REQUESTED', at: (s) => s.createdAt },
@@ -72,7 +74,28 @@ function Timeline({ s }: { s: Shipment }) {
   )
 }
 
-function ShareCard({ s }: { s: Shipment }) {
+function NewCodeButton({ s }: { s: Shipment }) {
+  const regen = useRegenerateOtp()
+  const toast = useToast()
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      icon={<KeyRound className="size-4" />}
+      loading={regen.isPending}
+      onClick={() =>
+        regen.mutate(s.id, {
+          onSuccess: () => toast.success('New delivery code issued. Send it to your receiver.'),
+          onError: (e) => toast.error(errorMessage(e)),
+        })
+      }
+    >
+      Issue a new code
+    </Button>
+  )
+}
+
+function ShareCard({ s, asCarrier = false }: { s: Shipment; asCarrier?: boolean }) {
   const toast = useToast()
   const link = s.trackingToken ? `${window.location.origin}/track/${s.trackingToken}` : null
   const message = link
@@ -91,8 +114,9 @@ function ShareCard({ s }: { s: Shipment }) {
     <Panel className="border-marigold bg-marigold-50">
       <h2 className="text-lg font-bold">Delivery code</h2>
       <p className="mt-1 text-sm text-muted">
-        Send this to {s.receiverName}. The driver needs it to confirm delivery. Don't give it to the
-        driver yourself.
+        {asCarrier
+          ? `You booked this for ${s.shipper.fullName}. Send the code and tracking link to them or to ${s.receiverName}; the receiver gives the code to the driver when the goods arrive.`
+          : `Send this to ${s.receiverName}. The driver needs it to confirm delivery. Don't give it to the driver yourself.`}
       </p>
       <p
         className="figures my-4 text-4xl tracking-[0.3em]"
@@ -115,8 +139,21 @@ function ShareCard({ s }: { s: Shipment }) {
           rel="noreferrer"
           className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-control)] bg-lacquer px-3 text-sm font-semibold text-white hover:bg-[#0b5a41]"
         >
-          <MessageCircle className="size-4" aria-hidden="true" /> Send on WhatsApp
+          <MessageCircle className="size-4" aria-hidden="true" />{' '}
+          {asCarrier ? 'WhatsApp receiver' : 'Send on WhatsApp'}
         </a>
+        {asCarrier && s.shipper.phone && (
+          <a
+            href={`https://wa.me/${s.shipper.phone.replace('+', '')}?text=${encodeURIComponent(message)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-control)] border border-lacquer px-3 text-sm font-semibold text-lacquer hover:bg-lacquer-50"
+          >
+            <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp customer
+          </a>
+        )}
+        {/* While locked, the alert above carries this button. */}
+        {!asCarrier && !s.deliveryLockedUntil && <NewCodeButton s={s} />}
       </div>
     </Panel>
   )
@@ -160,7 +197,21 @@ export function ShipmentDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start">
         <div className="flex flex-col gap-6">
+          {isShipper ? (
+            <LockNotice until={s.deliveryLockedUntil} title="Alert: 5 wrong delivery codes entered">
+              <p className="mt-2 text-sm">
+                Check that {s.receiverName} has the right code. If it may have leaked, issue a new
+                one: the old code stops working and delivery unlocks at once.
+              </p>
+              <div className="mt-3">
+                <NewCodeButton s={s} />
+              </div>
+            </LockNotice>
+          ) : (
+            <LockNotice until={s.deliveryLockedUntil} />
+          )}
           {isShipper && <ShareCard s={s} />}
+          {!isShipper && s.bookedByCarrier && <ShareCard s={s} asCarrier />}
           {!isShipper && (
             <Panel className="flex flex-wrap items-center justify-between gap-3">
               <p className="font-semibold">Next step</p>
@@ -171,6 +222,7 @@ export function ShipmentDetailPage() {
             <h2 className="mb-4 text-lg font-bold">Progress</h2>
             <Timeline s={s} />
           </Panel>
+          <LiveCheckIns s={s} />
           {s.hasDeliveryProof && (
             <Panel>
               <h2 className="mb-3 text-lg font-bold">Proof of delivery</h2>
@@ -244,7 +296,9 @@ export function ShipmentDetailPage() {
             )}
           </Panel>
           <Panel>
-            <h2 className="mb-3 text-lg font-bold">{isShipper ? 'Carrier' : 'Shipper'}</h2>
+            <h2 className="mb-3 text-lg font-bold">
+              {isShipper ? 'Carrier' : s.bookedByCarrier ? 'Your customer' : 'Shipper'}
+            </h2>
             <p className="font-semibold">{other.businessName ?? other.fullName}</p>
             {other.businessName && <p className="text-sm text-muted">{other.fullName}</p>}
             {other.phone ? (

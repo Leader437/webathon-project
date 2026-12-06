@@ -3,7 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
-import { SelectField, TextAreaField, TextField } from '@/components/ui/Field'
+import { FormCombobox } from '@/components/ui/Combobox'
+import { TextAreaField, TextField } from '@/components/ui/Field'
 import { ErrorState, ListSkeleton, Panel, errorMessage } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
 import { LoadBar } from '@/components/domain/LoadBar'
@@ -19,6 +20,7 @@ import { ApiError } from '@/lib/http'
 import type { GoodsCategory, Trip } from '@/types/api'
 
 const CATEGORIES = Object.keys(goodsCategoryLabel) as GoodsCategory[]
+const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: goodsCategoryLabel[c] }))
 
 function makeSchema(trip: Trip) {
   const seqOf = (cityId: number) => trip.stops.find((s) => s.city.id === cityId)?.seq ?? -1
@@ -66,6 +68,7 @@ function BookingForm({
   const navigate = useNavigate()
   const {
     register,
+    control,
     handleSubmit,
     watch,
     setError,
@@ -114,28 +117,24 @@ function BookingForm({
         <Panel>
           <h2 className="mb-4 text-lg font-bold">Your shipment</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
+            <FormCombobox
+              control={control}
+              name="pickupCityId"
               label="Pickup city"
+              options={trip.stops
+                .slice(0, -1)
+                .map((s) => ({ value: String(s.city.id), label: s.city.name }))}
               error={errors.pickupCityId?.message}
-              {...register('pickupCityId')}
-            >
-              {trip.stops.slice(0, -1).map((s) => (
-                <option key={s.id} value={s.city.id}>
-                  {s.city.name}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
+            />
+            <FormCombobox
+              control={control}
+              name="dropCityId"
               label="Drop-off city"
+              options={trip.stops
+                .slice(1)
+                .map((s) => ({ value: String(s.city.id), label: s.city.name }))}
               error={errors.dropCityId?.message}
-              {...register('dropCityId')}
-            >
-              {trip.stops.slice(1).map((s) => (
-                <option key={s.id} value={s.city.id}>
-                  {s.city.name}
-                </option>
-              ))}
-            </SelectField>
+            />
             <TextField
               label="Weight"
               type="number"
@@ -145,17 +144,13 @@ function BookingForm({
               error={errors.weightKg?.message}
               {...register('weightKg')}
             />
-            <SelectField
+            <FormCombobox
+              control={control}
+              name="goodsCategory"
               label="Type of goods"
+              options={CATEGORY_OPTIONS}
               error={errors.goodsCategory?.message}
-              {...register('goodsCategory')}
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {goodsCategoryLabel[c]}
-                </option>
-              ))}
-            </SelectField>
+            />
             <TextField
               label="What are you sending?"
               wrapperClassName="sm:col-span-2"

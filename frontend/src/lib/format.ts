@@ -36,3 +36,29 @@ export function normalizePkPhone(input: string): string | null {
   const match = /^(?:\+92|0092|92|0)(3\d{9})$/.exec(digits)
   return match ? `+92${match[1]}` : null
 }
+
+/** Clock time in Pakistan, e.g. "3:45 PM". */
+export function formatClock(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Karachi',
+  })
+}
+
+/** "just now", "12 min ago", "3 h ago", "2 days ago". */
+export function formatAgo(iso: string, now = Date.now()): string {
+  const mins = Math.round((now - new Date(iso).getTime()) / 60_000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins} min ago`
+  const hours = Math.round(mins / 60)
+  if (hours < 24) return `${hours} h ago`
+  const days = Math.round(hours / 24)
+  return `${days} ${days === 1 ? 'day' : 'days'} ago`
+}
+
+/** 1805 → "30:05" (mm:ss). */
+export function formatCountdown(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}

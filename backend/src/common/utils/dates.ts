@@ -7,6 +7,15 @@ const KARACHI_MONTH = new Intl.DateTimeFormat('en-CA', {
   month: '2-digit',
 });
 
+const KARACHI_TIME = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Karachi',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+/** Clock time of an instant in Asia/Karachi, e.g. "3:45 PM". */
+export const timeKarachi = (d: Date): string => KARACHI_TIME.format(d);
+
 /** Today's date in Asia/Karachi as YYYY-MM-DD. */
 export const todayKarachi = (): string => KARACHI_DATE.format(new Date());
 

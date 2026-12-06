@@ -114,7 +114,8 @@ export interface SearchResult {
 }
 
 export interface PartySummary {
-  id: string
+  /** null for a direct booking's customer, who has no WapsiLoad account. */
+  id: string | null
   fullName: string
   businessName: string | null
   phone: string | null
@@ -153,7 +154,13 @@ export interface Shipment {
   }
   shipper: PartySummary
   carrier: PartySummary
+  /** Booked by the carrier for an off-platform customer (shipper = that customer). */
+  bookedByCarrier: boolean
   otpCode: string | null
+  /** Set while delivery is locked after 5 wrong codes (30 minutes). */
+  deliveryLockedUntil: string | null
+  /** The truck's latest check-in while the shipment is booked or on the way. */
+  lastCheckIn: { city: City; note: string | null; createdAt: string } | null
   trackingToken: string | null
   hasDeliveryProof: boolean
   statusReason: string | null
@@ -210,4 +217,19 @@ export interface ShipperDashboard {
   totalSpentPaisa: number
   totalSavedPaisa: number
   recentShipments: Shipment[]
+}
+
+export interface AppNotification {
+  id: string
+  kind: 'OTP_LOCKED'
+  title: string
+  body: string
+  shipmentId: string | null
+  read: boolean
+  createdAt: string
+}
+
+export interface NotificationInbox {
+  unreadCount: number
+  items: AppNotification[]
 }

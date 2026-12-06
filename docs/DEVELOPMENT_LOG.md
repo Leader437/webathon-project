@@ -67,3 +67,16 @@ Chronological, newest last. Each entry: date, session summary, verification, nex
 
 **Next**
 - Merge `feature/admin-panel`, let Render deploy (applies the migration), then create the production admin account with the seed.
+
+## 2026-12-06 — Marketplace improvements (branch `feature/marketplace-improvements`)
+
+**Done**
+- Every dropdown is now a combobox: type in the box and the list below filters as you type (ranked: name starts with, word starts with, contains, province hint). Keyboard: arrows, Home/End, Enter, Escape. Used in search, booking, post trip, check-in, the booking-for-customer form and admin filters.
+- 51 more cities on carrier routes (76 in total).
+- Carriers can book space for their own customer from Manage trip ("Book space for a customer"); the booking is confirmed at once with a delivery code and tracking link to WhatsApp to the receiver or customer.
+- Shippers see the truck's check-ins on the shipment page (Live panel) and in shipment rows; the tracking link shows them from acceptance.
+- 5 wrong delivery codes lock delivery for 30 minutes with a live countdown for the driver; the shipper gets an alert (bell + home strip + shipment page) and can issue a new code to unlock at once.
+- Docs: API_CONTRACT §6, API_DOCUMENTATION 14b, DATABASE_DESIGN, IMPLEMENTATION_CHECKLIST OPT-9, KNOWN_ISSUES KI-19–21, BACKEND_LOG.
+
+**Verification**
+- Browser against a local database: lock countdown and alert as shipper, check-ins on shipment and tracking pages, admin locked list; as a new carrier: post trip with typed city/truck filtering (new city Gwadar), then a direct booking with live price, landing on the accepted shipment with its code. This found that `/pricing/quote` was shipper-only; fixed and covered by e2e.

@@ -132,11 +132,11 @@ Matching rules: both cities on route with pickup seq < drop seq; trip `OPEN`; de
 | Method | Path | Auth | Body / Params | Response | Errors |
 |---|---|---|---|---|---|
 | POST | `/shipments/:id/deliver` | Carrier (trip owner) | `multipart/form-data`: `otp` (6 digits), `photo` (jpeg/png/webp ≤ 1 MB) | 200 `shipmentDetail` status `DELIVERED`; OTP cleared; trip auto-completes if last | 400 `INVALID_FILE`; 409 `INVALID_STATE`; 422 `OTP_INCORRECT` (`details.attemptsLeft`); 423 `OTP_LOCKED` |
-| POST | `/shipments/:id/otp/regenerate` | Shipper (owner) | — | 200 `{ otpCode }`; resets attempts | 409 not ACCEPTED/PICKED_UP/IN_TRANSIT |
+| POST | `/shipments/:id/otp/regenerate` | Shipper (owner) | — | 200 `{ otpCode }`; resets attempts and lifts a lock | 409 not ACCEPTED/PICKED_UP/IN_TRANSIT |
 | GET | `/shipments/:id/proof` | Party to shipment | — | 200 image bytes (`Cache-Control: private`) | 403; 404 |
 | GET | `/tracking/:token/proof` | Public (token) | — | 200 image bytes | 404 |
 
-OTP compared in constant time; failed attempts increment atomically; rate limit 10/min/user on this endpoint.
+OTP compared in constant time; failed attempts increment atomically; rate limit 10/min/user on this endpoint. The 5th wrong code locks delivery for 30 minutes (423 with `details.lockedUntil`, `retryAfterSeconds`) and alerts the shipper; see API_CONTRACT §6.
 
 ---
 
@@ -145,7 +145,7 @@ OTP compared in constant time; failed attempts increment atomically; rate limit 
 | Method | Path | Auth | Body / Params | Response | Errors |
 |---|---|---|---|---|---|
 | POST | `/trips/:id/check-ins` | Carrier (trip owner) | `{ cityId, latitude?, longitude?, note? }` | 201 `checkIn`; PICKED_UP shipments on the trip → IN_TRANSIT | 409 trip not IN_PROGRESS; 400 city not valid |
-| GET | `/trips/:id/check-ins` | Carrier (owner) or shipper with a shipment on the trip | — | 200 `[checkIn]` newest first | 403 |
+| GET | `/trips/:id/check-ins` | Carrier (owner) or shipper with an accepted, moving or delivered shipment on the trip | — | 200 `[checkIn]` newest first | 403 |
 | GET | `/tracking/:token` | **Public** | `token` (43 chars) | 200 `{ referenceCode, status, route: [{ city, seq, isPickup, isDrop }], timeline: [{ status, at }], checkIns: [{ city, note, at }], lastSeen, carrierFirstName, truckType, departureDate, deliveredAt, hasProof }` — no phones, OTP, addresses or prices | 404 (same response for unknown or revoked tokens) |
 
 Public endpoint is rate-limited (60/min/IP) and sets `X-Robots-Tag: noindex`.
@@ -188,6 +188,19 @@ Full request/response shapes: [API_CONTRACT.md §5](API_CONTRACT.md#5-admin-pane
 | GET | `/admin/audit` | Admin | Paged audit log; `targetType` |
 
 Truck verification from the original OPT-1 idea is not built: there is no trucks table (PARALLEL_WORK.md).
+
+---
+
+## 14b. Direct bookings and notifications (built)
+
+Full shapes: [API_CONTRACT.md §6](API_CONTRACT.md#6-direct-bookings-live-check-ins-timed-code-lock-alerts).
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/trips/:id/bookings` | Carrier (trip owner) | Book space for an off-platform customer (`partyName`, `partyPhone` + the usual load fields). Created ACCEPTED with a delivery code and tracking link the carrier passes on. |
+| GET | `/pricing/quote` | Shipper, or carrier for their own trip | Price a load (the carrier's booking form uses it) |
+| GET | `/notifications` | Any | Latest 30 alerts + unread count |
+| POST | `/notifications/read-all` · `/notifications/:id/read` | Any (own) | Mark read; returns the refreshed inbox |
 
 ---
 

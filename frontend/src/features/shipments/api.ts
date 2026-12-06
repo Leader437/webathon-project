@@ -128,3 +128,12 @@ export const proofUrl = (shipmentId: string) =>
   `${import.meta.env.VITE_API_BASE_URL ?? '/api'}/shipments/${shipmentId}/proof`
 export const trackingProofUrl = (token: string) =>
   `${import.meta.env.VITE_API_BASE_URL ?? '/api'}/tracking/${token}/proof`
+
+/** Shipper issues a fresh delivery code; also lifts a wrong-code lock at once. */
+export function useRegenerateOtp() {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: (id: string) => http.post<{ otpCode: string }>(`/shipments/${id}/otp/regenerate`),
+    onSuccess: invalidate,
+  })
+}

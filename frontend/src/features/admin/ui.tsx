@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { Combobox } from '@/components/ui/Combobox'
 import { Dialog } from '@/components/ui/Dialog'
 import { errorMessage } from '@/components/ui/States'
 import type { Role } from '@/types/api'
@@ -331,24 +332,14 @@ export function FilterSelect({
   label: string
 }) {
   return (
-    <label className="relative">
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-10 cursor-pointer appearance-none rounded-full border border-ink/10 bg-sheet pr-9 pl-4 text-sm font-semibold text-ink focus:border-lacquer/40 focus:outline-none"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <ChevronRight
-        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 rotate-90 text-muted"
-        aria-hidden="true"
-      />
-    </label>
+    <Combobox
+      variant="pill"
+      wrapperClassName="w-44"
+      label={label}
+      value={value}
+      onChange={onChange}
+      options={options}
+    />
   )
 }
 

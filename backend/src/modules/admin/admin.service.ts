@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import { forbidden, invalidState, notFound } from '../../common/errors';
+import { activeLock } from '../../common/mappers';
 import { otpCode } from '../../common/utils/codes';
 import { toDateString } from '../../common/utils/dates';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -16,8 +17,6 @@ import {
   SetUserStatusDto,
 } from './admin.dto';
 import { type Page, pageArgs, recordAdminAction } from './audit';
-
-const MAX_OTP_ATTEMPTS = 5;
 
 // ---- selects + mappers (admin sees full, unmasked data except OTP codes and password hashes)
 
@@ -76,9 +75,12 @@ const SHIPMENT_SELECT = {
   commissionPaisa: true,
   carrierPayoutPaisa: true,
   otpFailedAttempts: true,
+  otpLockedUntil: true,
   createdAt: true,
   deliveredAt: true,
   tripId: true,
+  partyName: true,
+  partyPhone: true,
   shipper: { select: PARTY_SELECT },
   trip: {
     select: {
@@ -147,10 +149,18 @@ function toAdminShipment(s: ShipmentRow) {
     commissionPaisa: s.commissionPaisa,
     carrierPayoutPaisa: s.carrierPayoutPaisa,
     otpFailedAttempts: s.otpFailedAttempts,
-    otpLocked: s.otpFailedAttempts >= MAX_OTP_ATTEMPTS,
+    otpLocked: activeLock(s.otpLockedUntil) !== null,
+    otpLockedUntil: activeLock(s.otpLockedUntil),
     pickupCity: s.pickupStop.city,
     dropCity: s.dropStop.city,
-    shipper: s.shipper,
+    // Direct bookings have no shipper account: show the carrier's customer instead.
+    shipper: s.shipper ?? {
+      id: null,
+      fullName: s.partyName ?? 'Customer',
+      businessName: null,
+      phone: s.partyPhone ?? '',
+    },
+    bookedByCarrier: s.shipper === null,
     carrier: s.trip.carrier,
     tripId: s.tripId,
     truckRegNo: s.trip.truckRegNo,
@@ -414,10 +424,12 @@ export class AdminService {
     const { page, pageSize, skip, take } = pageArgs(q);
     const and: Prisma.ShipmentWhereInput[] = [];
     if (q.status) and.push({ status: q.status });
-    if (q.otpLocked === 'true')
-      and.push({ otpFailedAttempts: { gte: MAX_OTP_ATTEMPTS } });
+    const now = new Date();
+    if (q.otpLocked === 'true') and.push({ otpLockedUntil: { gt: now } });
     if (q.otpLocked === 'false')
-      and.push({ otpFailedAttempts: { lt: MAX_OTP_ATTEMPTS } });
+      and.push({
+        OR: [{ otpLockedUntil: null }, { otpLockedUntil: { lte: now } }],
+      });
     if (q.q) {
       const phone = phoneFragment(q.q);
       and.push({
@@ -426,11 +438,13 @@ export class AdminService {
           { receiverName: contains(q.q) },
           { shipper: { fullName: contains(q.q) } },
           { shipper: { businessName: contains(q.q) } },
+          { partyName: contains(q.q) },
           { trip: { carrier: { fullName: contains(q.q) } } },
           { trip: { truckRegNo: contains(q.q) } },
           ...(phone
             ? [
                 { shipper: { phone: { contains: phone } } },
+                { partyPhone: { contains: phone } },
                 { receiverPhone: { contains: phone } },
               ]
             : []),
@@ -560,7 +574,11 @@ export class AdminService {
     await this.prisma.$transaction(async (tx) => {
       const n = await tx.shipment.updateMany({
         where: { id, status: { in: ['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'] } },
-        data: { otpCode: otpCode(), otpFailedAttempts: 0 },
+        data: {
+          otpCode: otpCode(),
+          otpFailedAttempts: 0,
+          otpLockedUntil: null,
+        },
       });
       if (n.count === 0)
         throw invalidState(

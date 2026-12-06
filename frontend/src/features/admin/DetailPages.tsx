@@ -99,7 +99,7 @@ const shipmentColumns: Column<AdminShipment>[] = [
     cell: (s) => (
       <span className="flex items-center gap-1.5">
         <ShipmentStatusPill status={s.status} />
-        {s.otpLocked && <LockedTag />}
+        {s.otpLocked && <LockedTag until={s.otpLockedUntil} />}
       </span>
     ),
   },
@@ -433,7 +433,7 @@ export function ShipmentDetailPage() {
           <h1 className="adm-title adm-mono mt-2 text-2xl text-ink">{s.referenceCode}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
             <ShipmentStatusPill status={s.status} />
-            {s.otpLocked && <LockedTag />}
+            {s.otpLocked && <LockedTag until={s.otpLockedUntil} />}
             <span>
               {s.pickupCity.name} → {s.dropCity.name} · {num(s.weightKg)} kg
             </span>
@@ -483,8 +483,12 @@ export function ShipmentDetailPage() {
               <p className="adm-eyebrow mb-2 text-[10px] text-muted">Shipper</p>
               <Person
                 name={s.shipper.businessName ?? s.shipper.fullName}
-                sub={phoneLocal(s.shipper.phone)}
-                to={`/admin/users/${s.shipper.id}`}
+                sub={
+                  s.bookedByCarrier
+                    ? `Carrier's customer · ${phoneLocal(s.shipper.phone)}`
+                    : phoneLocal(s.shipper.phone)
+                }
+                to={s.shipper.id ? `/admin/users/${s.shipper.id}` : undefined}
               />
             </div>
             <div>

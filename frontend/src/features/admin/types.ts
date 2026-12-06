@@ -87,9 +87,13 @@ export interface AdminShipment {
   carrierPayoutPaisa: number
   otpFailedAttempts: number
   otpLocked: boolean
+  /** End of the current 30-minute wrong-code lock, or null. */
+  otpLockedUntil: string | null
   pickupCity: CityRef
   dropCity: CityRef
-  shipper: Party
+  /** For a direct booking: the carrier's customer, with id null. */
+  shipper: Omit<Party, 'id' | 'isActive'> & { id: string | null; isActive?: boolean }
+  bookedByCarrier: boolean
   carrier: Party
   tripId: string
   truckRegNo: string

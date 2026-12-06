@@ -175,7 +175,7 @@ export class AdminAnalyticsService {
       this.prisma.shipment.count({
         where: {
           status: { in: ['PICKED_UP', 'IN_TRANSIT'] },
-          otpFailedAttempts: { gte: 5 },
+          otpLockedUntil: { gt: new Date() },
         },
       }),
       this.prisma.shipment.count({

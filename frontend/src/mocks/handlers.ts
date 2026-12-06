@@ -4,6 +4,7 @@ import { http as rest, HttpResponse, type JsonBodyType } from 'msw'
 import type {
   City,
   CheckIn,
+  AppNotification,
   Quote,
   Role,
   Shipment,
@@ -41,15 +42,29 @@ interface DbTrip extends Omit<Trip, 'pendingKg' | 'freeKg' | 'carrier'> {
 }
 interface DbShipment extends Omit<
   Shipment,
-  'trip' | 'shipper' | 'carrier' | 'pickupStop' | 'dropStop'
+  | 'trip'
+  | 'shipper'
+  | 'carrier'
+  | 'pickupStop'
+  | 'dropStop'
+  | 'bookedByCarrier'
+  | 'deliveryLockedUntil'
+  | 'lastCheckIn'
 > {
   tripId: string
-  shipperId: string
+  /** null = direct booking by the carrier for `party`. */
+  shipperId: string | null
+  party: { name: string; phone: string } | null
   pickupStopId: string
   dropStopId: string
   otpAttempts: number
+  lockedUntil: string | null
   events: { status: ShipmentStatus; at: string }[]
 }
+
+const LOCK_MS = 30 * 60_000
+const activeLock = (s: DbShipment) =>
+  s.lockedUntil && new Date(s.lockedUntil).getTime() > Date.now() ? s.lockedUntil : null
 
 const now = () => new Date().toISOString()
 const uid = () => crypto.randomUUID()
@@ -64,6 +79,7 @@ const db = {
   trips: [] as DbTrip[],
   shipments: [] as DbShipment[],
   checkIns: new Map<string, CheckIn[]>(),
+  notifications: [] as (AppNotification & { userId: string })[],
   session: null as string | null,
 }
 
@@ -140,6 +156,16 @@ const publicUser = (u: DbUser): User => ({
   createdAt: u.createdAt,
 })
 
+function lockedErr(until: string) {
+  const mins = Math.max(1, Math.ceil((new Date(until).getTime() - Date.now()) / 60_000))
+  return err(
+    423,
+    'OTP_LOCKED',
+    `Too many wrong codes. Delivery is locked for ${mins} min. Ask the shipper to confirm the code.`,
+    { lockedUntil: until, retryAfterSeconds: mins * 60 },
+  )
+}
+
 function err(statusCode: number, code: string, message: string, details?: Record<string, unknown>) {
   return HttpResponse.json(
     { statusCode, code, message, ...(details ? { details } : {}) } as JsonBodyType,
@@ -202,24 +228,31 @@ function toTrip(t: DbTrip, viewer: DbUser | null): Trip {
 
 function toShipment(s: DbShipment, viewer: DbUser | null): Shipment {
   const trip = db.trips.find((t) => t.id === s.tripId)!
-  const shipper = db.users.find((u) => u.id === s.shipperId)!
+  const shipper = db.users.find((u) => u.id === s.shipperId)
   const carrier = db.users.find((u) => u.id === trip.carrierId)!
   const revealed = !['REQUESTED', 'REJECTED', 'CANCELLED', 'EXPIRED'].includes(s.status)
-  const isShipper = viewer?.id === s.shipperId
+  const isShipper = s.shipperId !== null && viewer?.id === s.shipperId
+  const isCarrier = viewer?.id === trip.carrierId
+  const live = ['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'].includes(s.status)
+  const last = live ? db.checkIns.get(trip.id)?.[0] : undefined
   const stop = (id: string) => trip.stops.find((x) => x.id === id) as TripStop
   const {
     otpAttempts: _a,
     events: _e,
     tripId: _t,
     shipperId: _s,
+    party,
+    lockedUntil: _l,
     pickupStopId,
     dropStopId,
     ...rest
   } = s
   return {
     ...rest,
-    otpCode:
-      isShipper && ['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'].includes(s.status) ? s.otpCode : null,
+    bookedByCarrier: s.shipperId === null,
+    otpCode: (isShipper || (party && isCarrier)) && live ? s.otpCode : null,
+    deliveryLockedUntil: live ? activeLock(s) : null,
+    lastCheckIn: last ? { city: last.city, note: last.note, createdAt: last.createdAt } : null,
     trip: {
       id: trip.id,
       status: trip.status,
@@ -230,18 +263,79 @@ function toShipment(s: DbShipment, viewer: DbUser | null): Shipment {
     },
     pickupStop: stop(pickupStopId),
     dropStop: stop(dropStopId),
-    shipper: {
-      id: shipper.id,
-      fullName: shipper.fullName,
-      businessName: shipper.businessName,
-      phone: revealed ? shipper.phone : null,
-    },
+    shipper: shipper
+      ? {
+          id: shipper.id,
+          fullName: shipper.fullName,
+          businessName: shipper.businessName,
+          phone: revealed ? shipper.phone : null,
+        }
+      : {
+          id: null,
+          fullName: party?.name ?? 'Customer',
+          businessName: null,
+          phone: isCarrier ? (party?.phone ?? null) : null,
+        },
     carrier: {
       id: carrier.id,
       fullName: carrier.fullName,
       businessName: carrier.businessName,
       phone: revealed ? carrier.phone : null,
     },
+  }
+}
+
+/** New shipment priced on the trip's segment; `extra` sets who it is for. */
+function makeShipment(
+  t: DbTrip,
+  pickupStopId: string,
+  dropStopId: string,
+  b: Record<string, unknown>,
+  extra: Pick<DbShipment, 'shipperId' | 'party'>,
+): DbShipment {
+  const a = t.stops.find((x) => x.id === pickupStopId)!
+  const z = t.stops.find((x) => x.id === dropStopId)!
+  const weight = Number(b.weightKg)
+  const q = quoteFor(t, a.seq, z.seq, weight)
+  const commission = Math.round((q.freightPaisa * 500) / 10000)
+  return {
+    id: uid(),
+    referenceCode: 'WL-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+    status: 'REQUESTED',
+    tripId: t.id,
+    ...extra,
+    pickupStopId,
+    dropStopId,
+    weightKg: weight,
+    goodsCategory: b.goodsCategory as Shipment['goodsCategory'],
+    goodsDescription: String(b.goodsDescription),
+    pickupAddress: String(b.pickupAddress),
+    dropAddress: String(b.dropAddress),
+    receiverName: String(b.receiverName),
+    receiverPhone: String(b.receiverPhone),
+    notes: (b.notes as string) ?? null,
+    pricing: {
+      distanceKm: q.distanceKm,
+      ratePerKgPaisa: q.ratePerKgPaisa,
+      freightPaisa: q.freightPaisa,
+      commissionPaisa: commission,
+      carrierPayoutPaisa: q.freightPaisa - commission,
+      fullTruckEstimatePaisa: q.fullTruckEstimatePaisa,
+      savingPaisa: q.savingPaisa,
+    },
+    otpCode: null,
+    trackingToken: null,
+    hasDeliveryProof: false,
+    statusReason: null,
+    createdAt: now(),
+    acceptedAt: null,
+    pickedUpAt: null,
+    inTransitAt: null,
+    deliveredAt: null,
+    closedAt: null,
+    otpAttempts: 0,
+    lockedUntil: null,
+    events: [{ status: 'REQUESTED', at: now() }],
   }
 }
 
@@ -260,6 +354,14 @@ function transition(s: DbShipment, to: ShipmentStatus, reason?: string) {
 }
 
 const delay = () => new Promise((r) => setTimeout(r, 250))
+
+function inbox() {
+  const mine = db.notifications.filter((n) => n.userId === me()?.id)
+  return {
+    unreadCount: mine.filter((n) => !n.read).length,
+    items: mine.slice(0, 30).map(({ userId: _u, ...n }) => n),
+  }
+}
 
 export const handlers = [
   rest.get(`${API}/health`, () => HttpResponse.json({ status: 'ok', db: 'up' })),
@@ -393,6 +495,39 @@ export const handlers = [
     const t = db.trips.find((x) => x.id === params.id)
     if (!t) return err(404, 'NOT_FOUND', 'This trip does not exist.')
     const ships = db.shipments.filter((s) => s.tripId === t.id)
+    if (params.action === 'bookings') {
+      if (t.carrierId !== me()?.id) return err(403, 'FORBIDDEN', 'This is not your trip.')
+      if (t.status !== 'OPEN')
+        return err(409, 'INVALID_STATE', 'Space can only be booked while the trip is open.')
+      const b = (await request.json()) as Record<string, unknown>
+      const a = t.stops.find((x) => x.city.id === Number(b.pickupCityId))
+      const z = t.stops.find((x) => x.city.id === Number(b.dropCityId))
+      if (!a || !z || a.seq >= z.seq)
+        return err(
+          400,
+          'VALIDATION_FAILED',
+          'This truck does not pass through these cities in that order.',
+          {
+            fields: { dropCityId: ['must come after pickupCityId on the trip route'] },
+          },
+        )
+      const free = t.capacityKg - t.bookedKg
+      if (Number(b.weightKg) > free)
+        return err(409, 'CAPACITY_EXCEEDED', `Not enough free space: ${free} kg available.`, {
+          availableKg: free,
+        })
+      const s = makeShipment(t, a.id, z.id, b, {
+        shipperId: null,
+        party: { name: String(b.partyName), phone: String(b.partyPhone) },
+      })
+      t.bookedKg += s.weightKg
+      s.otpCode = String(Math.floor(100000 + Math.random() * 900000))
+      s.trackingToken = uid().replace(/-/g, '')
+      s.events = []
+      db.shipments.push(s)
+      transition(s, 'ACCEPTED')
+      return HttpResponse.json(toShipment(s, me()), { status: 201 })
+    }
     if (params.action === 'check-ins') {
       if (t.status !== 'IN_PROGRESS')
         return err(409, 'INVALID_STATE', 'Start the trip before checking in.')
@@ -510,46 +645,7 @@ export const handlers = [
       )
     )
       return err(409, 'ALREADY_EXISTS', 'You already have an active request on this truck.')
-    const q = quoteFor(t, a.seq, z.seq, weight)
-    const commission = Math.round((q.freightPaisa * 500) / 10000)
-    const s: DbShipment = {
-      id: uid(),
-      referenceCode: 'WL-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
-      status: 'REQUESTED',
-      tripId: t.id,
-      shipperId: u.id,
-      pickupStopId: a.id,
-      dropStopId: z.id,
-      weightKg: weight,
-      goodsCategory: b.goodsCategory as Shipment['goodsCategory'],
-      goodsDescription: String(b.goodsDescription),
-      pickupAddress: String(b.pickupAddress),
-      dropAddress: String(b.dropAddress),
-      receiverName: String(b.receiverName),
-      receiverPhone: String(b.receiverPhone),
-      notes: (b.notes as string) ?? null,
-      pricing: {
-        distanceKm: q.distanceKm,
-        ratePerKgPaisa: q.ratePerKgPaisa,
-        freightPaisa: q.freightPaisa,
-        commissionPaisa: commission,
-        carrierPayoutPaisa: q.freightPaisa - commission,
-        fullTruckEstimatePaisa: q.fullTruckEstimatePaisa,
-        savingPaisa: q.savingPaisa,
-      },
-      otpCode: null,
-      trackingToken: null,
-      hasDeliveryProof: false,
-      statusReason: null,
-      createdAt: now(),
-      acceptedAt: null,
-      pickedUpAt: null,
-      inTransitAt: null,
-      deliveredAt: null,
-      closedAt: null,
-      otpAttempts: 0,
-      events: [{ status: 'REQUESTED', at: now() }],
-    }
+    const s = makeShipment(t, a.id, z.id, b, { shipperId: u.id, party: null })
     db.shipments.push(s)
     return HttpResponse.json(toShipment(s, u), { status: 201 })
   }),
@@ -568,21 +664,63 @@ export const handlers = [
       ? HttpResponse.json(toShipment(s, me()))
       : err(404, 'NOT_FOUND', 'This shipment does not exist.')
   }),
+  rest.post(`${API}/shipments/:id/otp/regenerate`, async ({ params }) => {
+    await delay()
+    const s = db.shipments.find((x) => x.id === params.id)
+    if (!s) return err(404, 'NOT_FOUND', 'This shipment does not exist.')
+    if (s.shipperId !== me()?.id) return err(403, 'FORBIDDEN', 'This is not your shipment.')
+    if (!['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'].includes(s.status))
+      return err(
+        409,
+        'INVALID_STATE',
+        'A new code can only be issued while the shipment is accepted or on the way.',
+      )
+    s.otpCode = String(Math.floor(100000 + Math.random() * 900000))
+    s.otpAttempts = 0
+    s.lockedUntil = null
+    return HttpResponse.json({ otpCode: s.otpCode })
+  }),
+  rest.get(`${API}/notifications`, () => HttpResponse.json(inbox())),
+  rest.post(`${API}/notifications/read-all`, () => {
+    db.notifications.forEach((n) => n.userId === me()?.id && (n.read = true))
+    return HttpResponse.json(inbox())
+  }),
+  rest.post(`${API}/notifications/:id/read`, ({ params }) => {
+    const n = db.notifications.find((x) => x.id === params.id && x.userId === me()?.id)
+    if (!n) return err(404, 'NOT_FOUND', 'Notification not found.')
+    n.read = true
+    return HttpResponse.json(inbox())
+  }),
   rest.post(`${API}/shipments/:id/deliver`, async ({ params, request }) => {
     await delay()
     const s = db.shipments.find((x) => x.id === params.id)
     if (!s) return err(404, 'NOT_FOUND', 'This shipment does not exist.')
     if (!['PICKED_UP', 'IN_TRANSIT'].includes(s.status))
       return err(409, 'INVALID_STATE', 'Only a picked-up shipment can be delivered.')
-    if (s.otpAttempts >= 5)
-      return err(
-        423,
-        'OTP_LOCKED',
-        'Too many wrong codes. Ask the shipper for a new delivery code.',
-      )
+    const locked = activeLock(s)
+    if (locked) return lockedErr(locked)
     const form = await request.formData()
     if (form.get('otp') !== s.otpCode) {
+      if (s.lockedUntil) {
+        s.lockedUntil = null // an expired lock starts a fresh count
+        s.otpAttempts = 0
+      }
       s.otpAttempts++
+      if (s.otpAttempts >= 5) {
+        s.lockedUntil = new Date(Date.now() + LOCK_MS).toISOString()
+        if (s.shipperId)
+          db.notifications.unshift({
+            id: uid(),
+            userId: s.shipperId,
+            kind: 'OTP_LOCKED',
+            title: `5 wrong delivery codes on ${s.referenceCode}`,
+            body: 'The driver entered a wrong delivery code 5 times. Delivery is locked for 30 minutes. Check that your receiver has the right code, or issue a new one.',
+            shipmentId: s.id,
+            read: false,
+            createdAt: now(),
+          })
+        return lockedErr(s.lockedUntil)
+      }
       return err(
         422,
         'OTP_INCORRECT',

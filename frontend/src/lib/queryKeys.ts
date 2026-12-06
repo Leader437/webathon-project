@@ -16,4 +16,5 @@ export const qk = {
   shipment: (id: string) => ['shipments', 'detail', id] as const,
   tracking: (token: string) => ['tracking', token] as const,
   dashboard: ['dashboard'] as const,
+  notifications: ['notifications'] as const,
 }

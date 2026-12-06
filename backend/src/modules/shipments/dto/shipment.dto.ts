@@ -17,10 +17,8 @@ import {
   Trim,
 } from '../../../common/dto-helpers';
 
-export class CreateShipmentDto {
-  @IsUUID()
-  tripId!: string;
-
+/** Fields shared by a shipper's request and a carrier's direct booking. */
+export class ShipmentDetailsDto {
   @IsInt()
   pickupCityId!: number;
 
@@ -67,6 +65,26 @@ export class CreateShipmentDto {
   @IsString()
   @Length(1, 500)
   notes?: string;
+}
+
+export class CreateShipmentDto extends ShipmentDetailsDto {
+  @IsUUID()
+  tripId!: string;
+}
+
+/** Carrier books space on their own trip for a customer who is not on WapsiLoad. */
+export class DirectBookingDto extends ShipmentDetailsDto {
+  @Trim()
+  @IsString()
+  @Length(2, 100)
+  partyName!: string;
+
+  @StripPhone()
+  @IsString()
+  @Matches(PHONE_PATTERN, {
+    message: 'partyPhone must look like 03XXXXXXXXX or +923XXXXXXXXX',
+  })
+  partyPhone!: string;
 }
 
 export class ReasonDto {

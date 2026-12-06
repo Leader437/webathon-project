@@ -114,6 +114,11 @@ export const SHIPMENT_INCLUDE = {
       carrierId: true,
       stops: STOPS_INCLUDE,
       carrier: { select: PARTY_SELECT },
+      checkIns: {
+        take: 1,
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true, note: true, city: { select: CITY_SELECT } },
+      },
     },
   },
   pickupStop: { include: { city: { select: CITY_SELECT } } },
@@ -134,10 +139,19 @@ const CONTACT_VISIBLE: ShipmentStatus[] = [
 ];
 /** Statuses in which the shipper sees the delivery OTP. */
 const OTP_VISIBLE: ShipmentStatus[] = ['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'];
+/** Statuses in which the parties see the truck's latest check-in. */
+const LIVE: ShipmentStatus[] = ['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'];
+
+/** ISO time of an active delivery-code lock, or null when unlocked/expired. */
+export const activeLock = (until: Date | null, now = new Date()) =>
+  until && until > now ? until.toISOString() : null;
 
 export function toShipment(s: ShipmentRow, viewer: AuthUser) {
-  const isShipper = viewer.id === s.shipperId;
+  const isShipper = s.shipperId !== null && viewer.id === s.shipperId;
   const isCarrier = viewer.id === s.trip.carrierId;
+  /** Booked by the carrier for an off-platform customer: the carrier holds the code. */
+  const direct = s.shipperId === null;
+  const lastCheckIn = LIVE.includes(s.status) ? s.trip.checkIns[0] : undefined;
   const contact = CONTACT_VISIBLE.includes(s.status);
   const party = (p: {
     id: string;
@@ -182,9 +196,30 @@ export function toShipment(s: ShipmentRow, viewer: AuthUser) {
       fullTruckEstimatePaisa: s.fullTruckEstimatePaisa,
       savingPaisa: Math.max(0, s.fullTruckEstimatePaisa - s.freightPaisa),
     },
-    shipper: party(s.shipper),
+    shipper: s.shipper
+      ? party(s.shipper)
+      : {
+          id: null,
+          fullName: s.partyName ?? 'Customer',
+          businessName: null,
+          phone: isCarrier ? s.partyPhone : null,
+        },
     carrier: party(s.trip.carrier),
-    otpCode: isShipper && OTP_VISIBLE.includes(s.status) ? s.otpCode : null,
+    bookedByCarrier: direct,
+    otpCode:
+      (isShipper || (direct && isCarrier)) && OTP_VISIBLE.includes(s.status)
+        ? s.otpCode
+        : null,
+    deliveryLockedUntil: OTP_VISIBLE.includes(s.status)
+      ? activeLock(s.otpLockedUntil)
+      : null,
+    lastCheckIn: lastCheckIn
+      ? {
+          city: toCity(lastCheckIn.city),
+          note: lastCheckIn.note,
+          createdAt: lastCheckIn.createdAt.toISOString(),
+        }
+      : null,
     trackingToken: isShipper || isCarrier ? s.trackingToken : null,
     hasDeliveryProof: s.proof !== null,
     statusReason: s.statusReason,

@@ -69,7 +69,7 @@ describe('WapsiLoad API (e2e)', () => {
     http = request(app.getHttpServer());
 
     await prisma.$executeRawUnsafe(
-      'TRUNCATE admin_actions, delivery_proofs, shipment_events, trip_check_ins, shipments, trip_stops, trips, users, cities RESTART IDENTITY CASCADE',
+      'TRUNCATE notifications, admin_actions, delivery_proofs, shipment_events, trip_check_ins, shipments, trip_stops, trips, users, cities RESTART IDENTITY CASCADE',
     );
     for (const [name, lat, lng] of [
       ['Lahore', 31.5204, 74.3587],
@@ -346,38 +346,6 @@ describe('WapsiLoad API (e2e)', () => {
         created.body.pricing.carrierPayoutPaisa,
       );
       expect(dash.body.earningsByMonth).toHaveLength(6);
-    });
-
-    it('locks delivery after 5 wrong OTPs', async () => {
-      const carrier = await register('CARRIER');
-      const shipper = await register('SHIPPER');
-      const trip = await postTrip(carrier);
-      const id = (
-        await shipper
-          .post('/api/shipments')
-          .set(CSRF)
-          .send(shipmentBody(trip.id, 100))
-      ).body.id as string;
-      await carrier.post(`/api/shipments/${id}/accept`).set(CSRF).expect(200);
-      await carrier.post(`/api/shipments/${id}/pickup`).set(CSRF).expect(200);
-      const otp = (await shipper.get(`/api/shipments/${id}`)).body
-        .otpCode as string;
-      const bad = otp === '000000' ? '111111' : '000000';
-      const attempt = (code: string) =>
-        carrier
-          .post(`/api/shipments/${id}/deliver`)
-          .set(CSRF)
-          .field('otp', code)
-          .attach('photo', PNG, {
-            filename: 'p.png',
-            contentType: 'image/png',
-          });
-      for (let i = 4; i >= 0; i--) {
-        const r = await attempt(bad);
-        expect(r.status).toBe(422);
-        expect(r.body.details.attemptsLeft).toBe(i);
-      }
-      expect((await attempt(otp)).status).toBe(423);
     });
 
     it('shipper cancel of an accepted shipment releases capacity', async () => {
@@ -923,7 +891,10 @@ describe('WapsiLoad API (e2e)', () => {
         .expect(200);
       await prisma.shipment.update({
         where: { id: shipmentId },
-        data: { otpFailedAttempts: 5 },
+        data: {
+          otpFailedAttempts: 5,
+          otpLockedUntil: new Date(Date.now() + 30 * 60_000),
+        },
       });
       const locked = await admin
         .get('/api/admin/shipments?otpLocked=true')
@@ -938,6 +909,7 @@ describe('WapsiLoad API (e2e)', () => {
         .send({ reason: 'Receiver mistyped code' })
         .expect(200);
       expect(res.body.otpLocked).toBe(false);
+      expect(res.body.otpLockedUntil).toBeNull();
       expect(res.body).not.toHaveProperty('otpCode');
       expect(JSON.stringify(res.body)).not.toContain(before.body.otpCode);
       const after = await shipper
@@ -975,6 +947,292 @@ describe('WapsiLoad API (e2e)', () => {
         .expect(200);
       expect(trips.body.total).toBe(1);
       await admin.get('/api/admin/users/not-a-uuid').expect(400);
+    });
+  });
+  describe('direct bookings, live check-ins and the timed code lock', () => {
+    const directBody = (weightKg: number) => ({
+      partyName: 'Haji Rafiq Traders',
+      partyPhone: '0301 2223334',
+      pickupCityId: city.Multan,
+      dropCityId: city.Karachi,
+      weightKg,
+      goodsCategory: 'TEXTILES',
+      goodsDescription: 'Cloth bales',
+      pickupAddress: 'Hussain Agahi',
+      dropAddress: 'Jodia Bazar',
+      receiverName: 'Rafiq',
+      receiverPhone: '03215556667',
+    });
+
+    async function pickedUp() {
+      const carrier = await register('CARRIER');
+      const shipper = await register('SHIPPER');
+      const trip = await postTrip(carrier, 2000);
+      const req = await shipper
+        .post('/api/shipments')
+        .set(CSRF)
+        .send(shipmentBody(trip.id, 100))
+        .expect(201);
+      const id = req.body.id as string;
+      await carrier.post(`/api/shipments/${id}/accept`).set(CSRF).expect(200);
+      await carrier.post(`/api/shipments/${id}/pickup`).set(CSRF).expect(200);
+      const otp = (await shipper.get(`/api/shipments/${id}`)).body
+        .otpCode as string;
+      return { carrier, shipper, trip, id, otp };
+    }
+
+    const deliver = (carrier: request.Agent, id: string, otp: string) =>
+      carrier
+        .post(`/api/shipments/${id}/deliver`)
+        .set(CSRF)
+        .field('otp', otp)
+        .attach('photo', PNG, { filename: 'p.png', contentType: 'image/png' });
+
+    it('lets a carrier book space for an off-platform customer', async () => {
+      const carrier = await register('CARRIER');
+      const trip = await postTrip(carrier, 1000);
+      const res = await carrier
+        .post(`/api/trips/${trip.id}/bookings`)
+        .set(CSRF)
+        .send(directBody(300))
+        .expect(201);
+      expect(res.body).toMatchObject({
+        status: 'ACCEPTED',
+        bookedByCarrier: true,
+        shipper: {
+          id: null,
+          fullName: 'Haji Rafiq Traders',
+          phone: '+923012223334',
+        },
+      });
+      expect(res.body.referenceCode).toMatch(/^WL-/);
+      // The carrier passes the code and link on to their customer.
+      expect(res.body.otpCode).toMatch(/^\d{6}$/);
+      expect(res.body.trackingToken).toHaveLength(43);
+      expect(res.body.pricing.freightPaisa).toBe(300 * 900);
+      const t = await carrier.get(`/api/trips/${trip.id}`).expect(200);
+      expect(t.body.bookedKg).toBe(300);
+
+      const list = await carrier
+        .get(`/api/trips/${trip.id}/shipments`)
+        .expect(200);
+      expect(list.body).toHaveLength(1);
+
+      // Capacity, route order and ownership are enforced.
+      const over = await carrier
+        .post(`/api/trips/${trip.id}/bookings`)
+        .set(CSRF)
+        .send(directBody(800))
+        .expect(409);
+      expect(over.body).toMatchObject({
+        code: 'CAPACITY_EXCEEDED',
+        details: { availableKg: 700 },
+      });
+      await carrier
+        .post(`/api/trips/${trip.id}/bookings`)
+        .set(CSRF)
+        .send({
+          ...directBody(10),
+          pickupCityId: city.Karachi,
+          dropCityId: city.Multan,
+        })
+        .expect(400);
+      await carrier
+        .post(`/api/trips/${trip.id}/bookings`)
+        .set(CSRF)
+        .send({ ...directBody(10), partyPhone: '12345' })
+        .expect(400);
+      const other = await register('CARRIER');
+      await other
+        .post(`/api/trips/${trip.id}/bookings`)
+        .set(CSRF)
+        .send(directBody(10))
+        .expect(403);
+
+      // The booking form prices the load; carriers may quote only their own trips.
+      const quoteQuery = {
+        tripId: trip.id,
+        pickupCityId: city.Multan,
+        dropCityId: city.Karachi,
+        weightKg: 100,
+      };
+      const q = await carrier
+        .get('/api/pricing/quote')
+        .query(quoteQuery)
+        .expect(200);
+      expect(q.body.freightPaisa).toBe(100 * 900);
+      await other.get('/api/pricing/quote').query(quoteQuery).expect(403);
+      const shipper = await register('SHIPPER');
+      await shipper
+        .post(`/api/trips/${trip.id}/bookings`)
+        .set(CSRF)
+        .send(directBody(10))
+        .expect(403);
+
+      // The full delivery flow works for a direct booking too.
+      const id = res.body.id as string;
+      await carrier.post(`/api/shipments/${id}/pickup`).set(CSRF).expect(200);
+      await deliver(carrier, id, res.body.otpCode as string).expect(200);
+    });
+
+    it("shows the truck's check-ins to booked shippers and on the tracking link", async () => {
+      const carrier = await register('CARRIER');
+      const booked = await register('SHIPPER');
+      const waiting = await register('SHIPPER');
+      const trip = await postTrip(carrier, 2000);
+      const a = await booked
+        .post('/api/shipments')
+        .set(CSRF)
+        .send(shipmentBody(trip.id, 100))
+        .expect(201);
+      await waiting
+        .post('/api/shipments')
+        .set(CSRF)
+        .send(shipmentBody(trip.id, 100))
+        .expect(201);
+      await carrier
+        .post(`/api/shipments/${a.body.id}/accept`)
+        .set(CSRF)
+        .expect(200);
+      await carrier.post(`/api/trips/${trip.id}/start`).set(CSRF).expect(200);
+      await carrier
+        .post(`/api/trips/${trip.id}/check-ins`)
+        .set(CSRF)
+        .send({ cityId: city.Lahore, note: 'Leaving Lahore' })
+        .expect(201);
+
+      const list = await booked
+        .get(`/api/trips/${trip.id}/check-ins`)
+        .expect(200);
+      expect(list.body[0]).toMatchObject({
+        city: { name: 'Lahore' },
+        note: 'Leaving Lahore',
+      });
+      // A shipper whose request was never accepted cannot follow the truck.
+      await waiting.get(`/api/trips/${trip.id}/check-ins`).expect(403);
+
+      const view = await booked.get(`/api/shipments/${a.body.id}`).expect(200);
+      expect(view.body.lastCheckIn).toMatchObject({ city: { name: 'Lahore' } });
+      // Before pickup, the tracking link already shows where the truck is.
+      const track = await http
+        .get(`/api/tracking/${view.body.trackingToken}`)
+        .expect(200);
+      expect(track.body.status).toBe('ACCEPTED');
+      expect(track.body.checkIns).toHaveLength(1);
+      expect(track.body.checkIns[0].city.name).toBe('Lahore');
+    });
+
+    it('locks delivery for 30 minutes after 5 wrong codes and alerts the shipper', async () => {
+      const { carrier, shipper, id, otp } = await pickedUp();
+      const wrong = otp === '000000' ? '111111' : '000000';
+      for (let left = 4; left >= 1; left--) {
+        const r = await deliver(carrier, id, wrong).expect(422);
+        expect(r.body.details.attemptsLeft).toBe(left);
+      }
+      const fifth = await deliver(carrier, id, wrong).expect(423);
+      expect(fifth.body.code).toBe('OTP_LOCKED');
+      expect(fifth.body.message).toMatch(/locked until .+ \(30 min\)/);
+      const until = new Date(fifth.body.details.lockedUntil as string);
+      const mins = (until.getTime() - Date.now()) / 60_000;
+      expect(mins).toBeGreaterThan(29);
+      expect(mins).toBeLessThanOrEqual(30);
+      expect(fifth.body.details.retryAfterSeconds).toBe(30 * 60);
+
+      // Even the right code is refused while locked.
+      const still = await deliver(carrier, id, otp).expect(423);
+      expect(still.body.details.lockedUntil).toBe(
+        fifth.body.details.lockedUntil,
+      );
+
+      // Both parties see the lock on the shipment.
+      for (const who of [shipper, carrier]) {
+        const v = await who.get(`/api/shipments/${id}`).expect(200);
+        expect(v.body.deliveryLockedUntil).toBe(fifth.body.details.lockedUntil);
+      }
+
+      // The shipper gets one alert on their panel.
+      const inbox = await shipper.get('/api/notifications').expect(200);
+      expect(inbox.body.unreadCount).toBe(1);
+      expect(inbox.body.items[0]).toMatchObject({
+        kind: 'OTP_LOCKED',
+        shipmentId: id,
+        read: false,
+      });
+      expect(inbox.body.items[0].title).toContain('5 wrong delivery codes');
+      expect(JSON.stringify(inbox.body)).not.toContain(otp);
+      expect(
+        (await carrier.get('/api/notifications').expect(200)).body.unreadCount,
+      ).toBe(0);
+
+      // After 30 minutes the count starts again from 5.
+      await prisma.shipment.update({
+        where: { id },
+        data: { otpLockedUntil: new Date(Date.now() - 1000) },
+      });
+      const again = await deliver(carrier, id, wrong).expect(422);
+      expect(again.body.details.attemptsLeft).toBe(4);
+      const afterRetry = await prisma.shipment.findUniqueOrThrow({
+        where: { id },
+      });
+      expect(afterRetry.otpLockedUntil).toBeNull();
+      await deliver(carrier, id, otp).expect(200);
+    });
+
+    it('a new code from the shipper lifts the lock at once', async () => {
+      const { carrier, shipper, id, otp } = await pickedUp();
+      const wrong = otp === '000000' ? '111111' : '000000';
+      // 4 wrong codes already on record (the deliver route is rate-limited per minute).
+      await prisma.shipment.update({
+        where: { id },
+        data: { otpFailedAttempts: 4 },
+      });
+      await deliver(carrier, id, wrong).expect(423);
+      const fresh = await shipper
+        .post(`/api/shipments/${id}/otp/regenerate`)
+        .set(CSRF)
+        .expect(200);
+      const v = await shipper.get(`/api/shipments/${id}`).expect(200);
+      expect(v.body.deliveryLockedUntil).toBeNull();
+      await deliver(carrier, id, fresh.body.otpCode as string).expect(200);
+    });
+
+    it('marks alerts as read, only for their owner', async () => {
+      // Alert creation itself is covered above; the deliver route is rate-limited per minute.
+      const { shipper, id } = await pickedUp();
+      const owner = await prisma.shipment.findUniqueOrThrow({
+        where: { id },
+        select: { shipperId: true },
+      });
+      await prisma.notification.create({
+        data: {
+          userId: owner.shipperId!,
+          shipmentId: id,
+          kind: 'OTP_LOCKED',
+          title: 't',
+          body: 'b',
+        },
+      });
+      const inbox = await shipper.get('/api/notifications').expect(200);
+      const nid = inbox.body.items[0].id as string;
+
+      const stranger = await register('SHIPPER');
+      await stranger
+        .post(`/api/notifications/${nid}/read`)
+        .set(CSRF)
+        .expect(404);
+      await http.get('/api/notifications').expect(401);
+
+      const read = await shipper
+        .post(`/api/notifications/${nid}/read`)
+        .set(CSRF)
+        .expect(200);
+      expect(read.body.unreadCount).toBe(0);
+      expect(read.body.items[0].read).toBe(true);
+      const all = await shipper
+        .post('/api/notifications/read-all')
+        .set(CSRF)
+        .expect(200);
+      expect(all.body.unreadCount).toBe(0);
     });
   });
 });
