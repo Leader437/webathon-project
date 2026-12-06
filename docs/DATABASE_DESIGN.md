@@ -27,6 +27,7 @@ PostgreSQL 16 on Neon. ORM: **Prisma** (ADR-002). All tables use `snake_case` na
 | `ratings` | Two-way ratings after delivery |
 | `admin_actions` | Append-only audit log of admin-panel actions (built with the admin panel) |
 | `notifications` | In-app alerts per user (first kind: `OTP_LOCKED` for the shipper) |
+| `carrier_payments` | Carrier payments of platform dues (Easypaisa / JazzCash + screenshot), verified by an admin |
 
 `trip_stops` is the only junction-style table (many-to-many between trips and cities, with an ordering payload).
 
@@ -308,6 +309,9 @@ Added by migration `20261206120000_admin_actions` (additive). `id uuid PK`, `adm
 
 ### notifications
 Added by migration `20261207090000_…`. `id uuid PK`, `user_id` FK → users ON DELETE CASCADE, `shipment_id` FK → shipments ON DELETE CASCADE NULL, `kind varchar(30)`, `title varchar(120)`, `body varchar(300)`, `read_at timestamptz NULL`, `created_at`. Index(user_id, created_at DESC). Written by the delivery service when a code lock starts.
+
+### carrier_payments
+Added by migration `20261208090000_carrier_payments` (additive). `carrier_id` FK → users ON DELETE RESTRICT, `amount_paisa int` CHECK 100 – 1e9, `method` enum `PaymentMethod` (EASYPAISA, JAZZCASH), `transaction_ref varchar(40)`, `screenshot bytea`, `mime_type` CHECK jpeg/png/webp, `size_bytes` CHECK 1 – 1 MiB, `status` enum `PaymentStatus` (PENDING, VERIFIED, REJECTED), `review_note varchar(300)`, `reviewed_by_id` FK → users ON DELETE SET NULL, `reviewed_at`, `created_at`. Indexes (carrier_id, created_at DESC), (status, created_at DESC). **Partial unique** `(method, transaction_ref) WHERE status <> 'REJECTED'`: one live claim per transaction ID. Dues are derived, never stored: commission of the carrier's DELIVERED shipments minus VERIFIED payments. The same migration widens `admin_actions.target_type` to include `PAYMENT`.
 
 ### ratings
 FK shipment_id → shipments ON DELETE CASCADE; FK rater_id, ratee_id → users. `stars smallint CHECK 1–5`, `comment varchar(500)`. **UNIQUE(shipment_id, rater_id)**, CHECK rater_id <> ratee_id. Index(ratee_id, created_at DESC).

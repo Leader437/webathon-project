@@ -221,7 +221,7 @@ export interface ShipperDashboard {
 
 export interface AppNotification {
   id: string
-  kind: 'OTP_LOCKED'
+  kind: 'OTP_LOCKED' | 'PAYMENT_VERIFIED' | 'PAYMENT_REJECTED'
   title: string
   body: string
   shipmentId: string | null
@@ -232,4 +232,29 @@ export interface AppNotification {
 export interface NotificationInbox {
   unreadCount: number
   items: AppNotification[]
+}
+
+export type PaymentMethod = 'EASYPAISA' | 'JAZZCASH'
+export type PaymentStatus = 'PENDING' | 'VERIFIED' | 'REJECTED'
+
+export interface CarrierPayment {
+  id: string
+  amountPaisa: number
+  method: PaymentMethod
+  transactionRef: string
+  status: PaymentStatus
+  reviewNote: string | null
+  reviewedAt: string | null
+  createdAt: string
+}
+
+export interface PaymentSummary {
+  owedPaisa: number
+  paidPaisa: number
+  pendingPaisa: number
+  balancePaisa: number
+  deliveredShipments: number
+  commissionBps: number
+  payTo: { accountTitle: string | null; easypaisa: string | null; jazzcash: string | null }
+  payments: CarrierPayment[]
 }

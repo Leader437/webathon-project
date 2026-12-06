@@ -20,6 +20,9 @@ Backend variables are validated at startup; the process exits with a clear messa
 | `TRUST_PROXY` | – | No | `true` | Trust `X-Forwarded-*` from Render/Vercel for client IP and secure cookies |
 | `PLATFORM_COMMISSION_BPS` | – | No | `500` | Commission in basis points (500 = 5 %) — subject to Q1 |
 | `ROAD_DISTANCE_FACTOR` | – | No | `1.2` | Multiplier from great-circle to estimated road distance |
+| `PAYMENT_ACCOUNT_TITLE` | – | No | — | Account holder name carriers see on the Dues page |
+| `PAYMENT_EASYPAISA_NUMBER` | – | No | — | Easypaisa number carriers pay dues to (blank: "Ask WapsiLoad support") |
+| `PAYMENT_JAZZCASH_NUMBER` | – | No | — | JazzCash number carriers pay dues to |
 | `MAX_UPLOAD_BYTES` | – | No | `1048576` | Max delivery photo size |
 | `BCRYPT_ROUNDS` | – | No | `12` | Password hashing cost |
 | `ENABLE_SWAGGER` | – | No | `true` | Serve `/api/docs` (default off in production) |

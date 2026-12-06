@@ -81,14 +81,16 @@ model User {
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  homeCity       City?           @relation(fields: [homeCityId], references: [id], onDelete: SetNull)
-  trips          Trip[]
-  shipments      Shipment[]
-  shipmentEvents ShipmentEvent[]
-  checkIns       TripCheckIn[]
-  deliveryProofs DeliveryProof[]
-  adminActions   AdminAction[]
-  notifications  Notification[]
+  homeCity         City?            @relation(fields: [homeCityId], references: [id], onDelete: SetNull)
+  trips            Trip[]
+  shipments        Shipment[]
+  shipmentEvents   ShipmentEvent[]
+  checkIns         TripCheckIn[]
+  deliveryProofs   DeliveryProof[]
+  adminActions     AdminAction[]
+  notifications    Notification[]
+  carrierPayments  CarrierPayment[] @relation("PaymentCarrier")
+  reviewedPayments CarrierPayment[] @relation("PaymentReviewer")
 
   @@map("users")
 }
@@ -291,4 +293,40 @@ model Notification {
 
   @@index([userId, createdAt(sort: Desc)])
   @@map("notifications")
+}
+
+enum PaymentMethod {
+  EASYPAISA
+  JAZZCASH
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+/// A carrier's payment of platform dues (commission on delivered loads), sent by
+/// Easypaisa or JazzCash and proven by a screenshot that an admin verifies.
+model CarrierPayment {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  carrierId      String        @map("carrier_id") @db.Uuid
+  amountPaisa    Int           @map("amount_paisa")
+  method         PaymentMethod
+  transactionRef String        @map("transaction_ref") @db.VarChar(40)
+  screenshot     Bytes
+  mimeType       String        @map("mime_type") @db.VarChar(20)
+  sizeBytes      Int           @map("size_bytes")
+  status         PaymentStatus @default(PENDING)
+  reviewNote     String?       @map("review_note") @db.VarChar(300)
+  reviewedById   String?       @map("reviewed_by_id") @db.Uuid
+  reviewedAt     DateTime?     @map("reviewed_at") @db.Timestamptz(6)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  carrier    User  @relation("PaymentCarrier", fields: [carrierId], references: [id], onDelete: Restrict)
+  reviewedBy User? @relation("PaymentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([carrierId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("carrier_payments")
 }

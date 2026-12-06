@@ -13,6 +13,7 @@ import {
   Route as RouteIcon,
   UserPlus,
   Users,
+  Wallet,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
@@ -249,6 +250,13 @@ export function OverviewPage() {
                     to: '/admin/shipments?otpLocked=true',
                   },
                   {
+                    n: d.attention.pendingPayments,
+                    icon: Wallet,
+                    title: 'Payments to verify',
+                    body: 'Carriers sent dues by Easypaisa or JazzCash. Check each screenshot.',
+                    to: '/admin/payments?tab=payments&status=PENDING',
+                  },
+                  {
                     n: d.attention.staleRequests,
                     icon: AlertTriangle,
                     title: 'Requests waiting over 48 h',
@@ -445,7 +453,11 @@ export function OverviewPage() {
 
           <p className="text-center text-xs text-muted">
             All-time delivered value {moneyCompact(d.totals.allTimeGmvPaisa)} · commission earned{' '}
-            {moneyCompact(d.totals.allTimeCommissionPaisa)}
+            {moneyCompact(d.totals.allTimeCommissionPaisa)} · collected{' '}
+            {moneyCompact(d.totals.collectedPaisa)} ·{' '}
+            <Link to="/admin/payments" className="font-semibold text-lacquer hover:underline">
+              {moneyCompact(d.totals.outstandingPaisa)} outstanding
+            </Link>
           </p>
         </div>
       )}

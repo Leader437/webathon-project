@@ -260,4 +260,5 @@ Tests (module level)
 - [ ] OPT-6 Online payments / escrow
 - [ ] OPT-7 Dispute flow
 - [ ] OPT-8 Re-post trip from template
+- [x] OPT-10 Carrier dues: commission owed per carrier, Easypaisa/JazzCash payment with screenshot upload, admin verify/reject with audit + carrier alert; dashboards restyled with the admin card system.
 - [x] OPT-9 Marketplace improvements: type-to-filter comboboxes replace every dropdown; 51 more cities (76 total); carriers book space for their own customers; live truck check-ins for shippers and on the tracking link; 30-minute delivery-code lock with a countdown and a shipper alert (bell + home strip).

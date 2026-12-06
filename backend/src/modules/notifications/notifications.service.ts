@@ -4,7 +4,8 @@ import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import { notFound } from '../../common/errors';
 import { PrismaService } from '../../prisma/prisma.service';
 
-export type NotificationKind = 'OTP_LOCKED';
+export type NotificationKind =
+  'OTP_LOCKED' | 'PAYMENT_VERIFIED' | 'PAYMENT_REJECTED';
 
 const LIST_LIMIT = 30;
 
