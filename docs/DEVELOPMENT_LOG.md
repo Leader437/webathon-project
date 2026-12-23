@@ -91,3 +91,12 @@ Chronological, newest last. Each entry: date, session summary, verification, nex
 
 **Verification**
 - Backend e2e 34/34. Browser against a local database: carrier dashboard + Dues page (phone width), payment submitted with a real PNG, admin dues table, review dialog with the screenshot, verify → collected updated and carrier dropped off the owing list; shipper home at 1280 px.
+
+## 2026-12-23 — Production readiness (branch `feature/production-readiness`)
+
+**Done:** everything in section 2 of [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md), backend and frontend: alerts for every step, account editing, password recovery, reviews, profiles, verified carriers, route alerts, trip editing and re-posting, one-booking cancellation, freight record, printable bilty, support desk, three admin queues, help and legal pages, page titles, web app manifest, security headers, CI workflow.
+
+**Verification**
+- Backend: e2e 34 + 22, unit 24, typecheck, lint and build pass. Frontend: 35 tests, typecheck, lint (0 errors) and build pass.
+- Browser, production build with the production security headers, against the real API on a local database: 29 routes at 375 px with no sideways scroll, and shipper, carrier and admin journeys including a full password recovery, a verification and a support reply.
+- Not run yet: the CI workflow itself (it first runs when pushed) and anything on a real phone.

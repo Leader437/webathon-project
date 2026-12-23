@@ -17,7 +17,9 @@ Backend variables are validated at startup; the process exits with a clear messa
 | `REFRESH_TOKEN_TTL_DAYS` | – | No | `7` | Refresh token lifetime (opaque random token, stored hashed) |
 | `CORS_ORIGINS` | ✓ | No | `http://localhost:5173,https://wapsiload.vercel.app` | Comma-separated allowed origins (direct calls; proxied calls are same-origin) |
 | `PUBLIC_APP_URL` | ✓ | No | `https://wapsiload.vercel.app` | Used to build tracking links `PUBLIC_APP_URL/track/<token>` |
-| `TRUST_PROXY` | – | No | `true` | Trust `X-Forwarded-*` from Render/Vercel for client IP and secure cookies |
+| `TRUST_PROXY` | – | No | `true` | How many proxies to trust for the client IP: `true` means one, or a number 1–9. Default: `true` in production |
+| `AUTH_RATE_LIMIT` | – | No | `10` | Login, register and password requests per minute (Render uses 60) |
+| `RATE_LIMIT` | – | No | `300` | All other requests per minute, per signed-in user (per IP for visitors) |
 | `PLATFORM_COMMISSION_BPS` | – | No | `500` | Commission in basis points (500 = 5 %) — subject to Q1 |
 | `ROAD_DISTANCE_FACTOR` | – | No | `1.2` | Multiplier from great-circle to estimated road distance |
 | `PAYMENT_ACCOUNT_TITLE` | – | No | — | Account holder name carriers see on the Dues page |
@@ -48,11 +50,11 @@ Defined inline in the workflow; non-sensitive, CI-only values:
 
 | Variable | Value | Purpose |
 |---|---|---|
-| `DATABASE_URL` / `DIRECT_URL` | `postgresql://postgres:postgres@localhost:5432/wapsiload_test` | Ephemeral Postgres service container |
-| `JWT_ACCESS_SECRET` | `ci-only-not-a-secret-…` | Tests only |
-| `NODE_ENV` | `test` | |
+| `TEST_DATABASE_URL`, `DATABASE_URL`, `DIRECT_URL` | `postgresql://postgres@localhost:5432/wapsiload_test` | Throwaway Postgres container, no password |
 
-No GitHub repository secrets are required for the planned pipeline.
+The e2e setup file sets the rest itself. No GitHub repository secrets are needed.
+
+Vercel provides `VERCEL_PROJECT_PRODUCTION_URL` at build time; the frontend build uses it for the link-preview image. Nothing to set.
 
 ## Where each value is set
 

@@ -584,11 +584,12 @@ const columns = [
     ],
   },
   {
-    title: 'Trucks',
+    title: 'Help and rules',
     links: [
-      { label: 'Shehzore · Mazda' },
-      { label: '6-wheeler · 10-wheeler' },
-      { label: '22-wheeler trailer' },
+      { label: 'Help', to: '/help' },
+      { label: 'What you cannot send', to: '/prohibited-goods' },
+      { label: 'Terms of use', to: '/terms' },
+      { label: 'Privacy', to: '/privacy' },
     ],
   },
 ]

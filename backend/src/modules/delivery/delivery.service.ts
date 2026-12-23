@@ -118,6 +118,18 @@ export class DeliveryService {
           uploadedById: carrier.id,
         },
       });
+      if (s.shipperId)
+        await this.notifications.create(
+          {
+            userId: s.shipperId,
+            shipmentId: id,
+            kind: 'SHIPMENT_DELIVERED',
+            title: `${s.referenceCode} delivered`,
+            body: 'Your receiver confirmed with the delivery code. See the photo and rate the carrier.',
+            link: `/app/shipments/${id}`,
+          },
+          tx,
+        );
       const remaining = await tx.shipment.count({
         where: {
           tripId: s.tripId,
@@ -197,6 +209,7 @@ export class DeliveryService {
       userId: s.shipperId,
       shipmentId: s.id,
       kind: 'OTP_LOCKED',
+      link: `/app/shipments/${s.id}`,
       title: `5 wrong delivery codes on ${s.referenceCode}`,
       body: `The driver entered a wrong delivery code 5 times. Delivery is locked until ${timeKarachi(until)}. Check that your receiver has the right code, or issue a new one.`,
     });

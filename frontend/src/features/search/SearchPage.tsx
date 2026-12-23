@@ -10,8 +10,10 @@ import { TextField } from '@/components/ui/Field'
 import { EmptyState, ErrorState, ListSkeleton, PageHeader, Panel } from '@/components/ui/States'
 import { LoadBar } from '@/components/domain/LoadBar'
 import { RouteInline } from '@/components/domain/RouteLine'
+import { Rating, VerifiedBadge } from '@/components/domain/Trust'
 import { useCities } from '@/features/cities/api'
 import { cityOptions } from '@/features/cities/options'
+import { WatchedRoutes, WatchRoute } from '@/features/route-alerts/WatchRoute'
 import { useSearchTrips, type SearchParams } from '@/features/shipments/api'
 import { formatKg, formatMoney, formatRatePerKg, formatTripDate } from '@/lib/format'
 import { truckTypeShort } from '@/lib/labels'
@@ -77,8 +79,14 @@ function ResultRow({ r, params }: { r: SearchResult; params: SearchParams }) {
           />
           <p className="figures text-sm text-muted">
             {formatTripDate(trip.departureDate)} · {truckTypeShort[trip.truckType]} ·{' '}
-            {trip.carrier.businessName ?? trip.carrier.fullName} · {trip.carrier.completedTrips}{' '}
-            trips completed
+            {trip.carrier.completedTrips} trips completed
+          </p>
+          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="font-semibold">
+              {trip.carrier.businessName ?? trip.carrier.fullName}
+            </span>
+            {trip.carrier.verified && <VerifiedBadge />}
+            <Rating avg={trip.carrier.ratingAvg} count={trip.carrier.ratingCount} />
           </p>
           <LoadBar capacityKg={trip.capacityKg} bookedKg={trip.bookedKg} size="sm" />
         </div>
@@ -136,6 +144,8 @@ export function SearchPage() {
       flexDays: params?.flexDays ?? 2,
       sort: params?.sort ?? 'price',
     },
+    // Links from alerts and saved routes change the URL while this page is open.
+    values: params ?? undefined,
   })
 
   const onSubmit = handleSubmit((v) =>
@@ -146,6 +156,7 @@ export function SearchPage() {
       kg: String(v.weightKg),
       flex: String(v.flexDays),
       sort: v.sort,
+      ...(sp.get('again') ? { again: sp.get('again')! } : {}),
     }),
   )
 
@@ -156,6 +167,7 @@ export function SearchPage() {
   }
 
   const cityList = useMemo(() => cityOptions(cities.data), [cities.data])
+  const routeKey = params ? `${params.originCityId}-${params.destinationCityId}-${params.date}` : ''
   const cityName = (id?: number) => cities.data?.find((c) => c.id === id)?.name ?? ''
 
   return (
@@ -228,20 +240,32 @@ export function SearchPage() {
       </Panel>
 
       {!params ? (
-        <EmptyState
-          icon={<PackageSearch className="size-7" />}
-          title="Where are your goods going?"
-          body="Choose the two cities, the date and the weight. You'll see every truck already making that trip with enough free space."
-        />
+        <div className="flex flex-col gap-6">
+          <EmptyState
+            icon={<PackageSearch className="size-7" />}
+            title="Where are your goods going?"
+            body="Choose the two cities, the date and the weight. You'll see every truck already making that trip with enough free space."
+          />
+          <WatchedRoutes />
+        </div>
       ) : results.isPending ? (
         <ListSkeleton />
       ) : results.isError ? (
         <ErrorState error={results.error} onRetry={() => void results.refetch()} />
       ) : results.data.length === 0 ? (
-        <EmptyState
-          title={`No trucks on ${cityName(params.originCityId)} to ${cityName(params.destinationCityId)} yet`}
-          body="Try ± 5 days, a lower weight, or a nearby city on the same highway."
-        />
+        <div className="flex flex-col gap-6">
+          <WatchRoute
+            key={routeKey}
+            params={params}
+            from={cityName(params.originCityId)}
+            to={cityName(params.destinationCityId)}
+            empty
+          />
+          <p className="text-muted">
+            You can also try ± 5 days, a lower weight, or a nearby city on the same highway.
+          </p>
+          <WatchedRoutes />
+        </div>
       ) : (
         <>
           <p className="mb-3 text-muted" role="status">
@@ -254,6 +278,15 @@ export function SearchPage() {
               <ResultRow key={r.trip.id} r={r} params={params} />
             ))}
           </ul>
+          <div className="mt-6">
+            <WatchRoute
+              key={routeKey}
+              params={params}
+              from={cityName(params.originCityId)}
+              to={cityName(params.destinationCityId)}
+              empty={false}
+            />
+          </div>
         </>
       )}
     </>

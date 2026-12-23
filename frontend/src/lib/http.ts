@@ -93,4 +93,5 @@ export const http = {
     request<T>('POST', path, { ...options, body }),
   patch: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>('PATCH', path, { ...options, body }),
+  del: (path: string) => request<void>('DELETE', path),
 }

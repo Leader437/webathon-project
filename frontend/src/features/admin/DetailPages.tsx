@@ -19,6 +19,7 @@ import {
 } from './api'
 import { moneyCompact, num, onDay, phoneLocal, shortDay, when } from './format'
 import { ActionTag, LockedTag, MiniLoad, RouteText } from './ListPages'
+import { VerifiedBadge } from '@/components/domain/Trust'
 import type { AdminAction, AdminShipment, AdminTrip } from './types'
 import {
   ActiveBadge,
@@ -126,11 +127,12 @@ export function UserDetailPage() {
       <BackLink to="/admin/users" label="All users" />
       <header className="adm-card mb-5 flex flex-wrap items-center gap-5 p-6">
         <Avatar name={u.fullName} size="lg" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-44">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="adm-title text-2xl text-ink">{u.fullName}</h1>
             <RoleBadge role={u.role} />
             <ActiveBadge active={u.isActive} />
+            {u.verified && <VerifiedBadge />}
           </div>
           <p className="mt-1 text-muted">
             {u.businessName ?? 'No business name'} · member since {onDay(u.createdAt)}

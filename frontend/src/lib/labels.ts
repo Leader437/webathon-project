@@ -1,4 +1,10 @@
-import type { GoodsCategory, ShipmentStatus, TripStatus, TruckType } from '@/types/api'
+import type {
+  GoodsCategory,
+  ShipmentStatus,
+  TicketCategory,
+  TripStatus,
+  TruckType,
+} from '@/types/api'
 
 export const truckTypeLabel: Record<TruckType, string> = {
   SHEHZORE: 'Shehzore (~1.5 t)',
@@ -52,6 +58,15 @@ export const tripStatusLabel: Record<TripStatus, string> = {
   IN_PROGRESS: 'On the road',
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
+}
+
+export const ticketCategoryLabel: Record<TicketCategory, string> = {
+  DAMAGED_OR_LOST: 'Goods damaged or missing',
+  LATE_OR_NO_SHOW: 'Truck late or did not come',
+  PAYMENT: 'Payment problem',
+  BEHAVIOUR: "Someone's behaviour",
+  ACCOUNT: 'My account',
+  OTHER: 'Something else',
 }
 
 export const ACTIVE_SHIPMENT: ShipmentStatus[] = [

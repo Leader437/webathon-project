@@ -372,12 +372,14 @@ export class PaymentsService {
           ? {
               userId: p.carrierId,
               kind: 'PAYMENT_VERIFIED',
+              link: '/app/payments',
               title: `Payment of ${rupees(p.amountPaisa)} verified`,
               body: `Your ${via} payment has been received and taken off your dues. Thank you.`,
             }
           : {
               userId: p.carrierId,
               kind: 'PAYMENT_REJECTED',
+              link: '/app/payments',
               title: `Payment of ${rupees(p.amountPaisa)} not accepted`,
               body: `We could not match your ${via} payment: ${note}. Check the amount and transaction ID and send it again.`,
             },

@@ -1,9 +1,12 @@
 import { Suspense, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
+  BadgeCheck,
   Boxes,
   ExternalLink,
+  KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   Menu,
   Route as RouteIcon,
@@ -18,14 +21,17 @@ import { ListSkeleton } from '@/components/ui/States'
 import { useLogout, useMe } from '@/features/auth/api'
 import { useAdminOverview } from './api'
 import { initials } from './format'
+import type { AdminOverview } from './types'
 import './admin.css'
+
+type Badge = 'shipments' | 'payments' | 'verifications' | 'tickets' | 'resets'
 
 interface NavItem {
   to: string
   label: string
   icon: LucideIcon
   end?: boolean
-  badge?: 'attention' | 'payments'
+  badge?: Badge
 }
 
 const NAV: { section?: string; items: NavItem[] }[] = [
@@ -33,9 +39,27 @@ const NAV: { section?: string; items: NavItem[] }[] = [
   {
     section: 'Marketplace',
     items: [
-      { to: '/admin/shipments', label: 'Shipments', icon: Boxes, badge: 'attention' },
+      { to: '/admin/shipments', label: 'Shipments', icon: Boxes, badge: 'shipments' },
       { to: '/admin/trips', label: 'Trips', icon: RouteIcon },
       { to: '/admin/users', label: 'Users', icon: Users },
+    ],
+  },
+  {
+    section: 'Support',
+    items: [
+      { to: '/admin/tickets', label: 'Reports', icon: LifeBuoy, badge: 'tickets' },
+      {
+        to: '/admin/verifications',
+        label: 'Verifications',
+        icon: BadgeCheck,
+        badge: 'verifications',
+      },
+      {
+        to: '/admin/password-resets',
+        label: 'Password requests',
+        icon: KeyRound,
+        badge: 'resets',
+      },
     ],
   },
   {
@@ -45,26 +69,23 @@ const NAV: { section?: string; items: NavItem[] }[] = [
   { section: 'Governance', items: [{ to: '/admin/audit', label: 'Audit log', icon: ScrollText }] },
 ]
 
-function AttentionBadge() {
-  const { data } = useAdminOverview(30)
-  const n = data ? data.attention.otpLocked + data.attention.staleRequests : 0
-  if (!n) return null
-  return (
-    <span className="figures ml-auto min-w-5 rounded-full bg-marigold px-1.5 text-center text-xs text-ink">
-      {n}
-      <span className="sr-only"> need attention</span>
-    </span>
-  )
+/** How much work waits behind a menu entry. */
+const COUNT: Record<Badge, (a: AdminOverview['attention']) => number> = {
+  shipments: (a) => a.otpLocked + a.staleRequests,
+  payments: (a) => a.pendingPayments,
+  verifications: (a) => a.pendingVerifications,
+  tickets: (a) => a.openTickets,
+  resets: (a) => a.passwordResets,
 }
 
-function PaymentsBadge() {
+function NavBadge({ kind }: { kind: Badge }) {
   const { data } = useAdminOverview(30)
-  const n = data?.attention.pendingPayments ?? 0
+  const n = data ? COUNT[kind](data.attention) : 0
   if (!n) return null
   return (
     <span className="figures ml-auto min-w-5 rounded-full bg-marigold px-1.5 text-center text-xs text-ink">
       {n}
-      <span className="sr-only"> to verify</span>
+      <span className="sr-only"> waiting</span>
     </span>
   )
 }
@@ -103,8 +124,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                       aria-hidden="true"
                     />
                     {item.label}
-                    {item.badge === 'attention' && <AttentionBadge />}
-                    {item.badge === 'payments' && <PaymentsBadge />}
+                    {item.badge && <NavBadge kind={item.badge} />}
                   </>
                 )}
               </NavLink>
@@ -147,7 +167,13 @@ function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onClose?: (
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{user?.fullName}</p>
-            <p className="truncate text-xs text-white/45">Administrator</p>
+            <Link
+              to="/admin/account"
+              onClick={onNavigate}
+              className="text-xs text-white/60 underline underline-offset-2 hover:text-white"
+            >
+              Change password
+            </Link>
           </div>
           <button
             type="button"

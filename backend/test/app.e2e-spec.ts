@@ -69,7 +69,7 @@ describe('WapsiLoad API (e2e)', () => {
     http = request(app.getHttpServer());
 
     await prisma.$executeRawUnsafe(
-      'TRUNCATE carrier_payments, notifications, admin_actions, delivery_proofs, shipment_events, trip_check_ins, shipments, trip_stops, trips, users, cities RESTART IDENTITY CASCADE',
+      'TRUNCATE password_resets, support_tickets, carrier_verifications, route_alerts, reviews, carrier_payments, notifications, admin_actions, delivery_proofs, shipment_events, trip_check_ins, shipments, trip_stops, trips, users, cities RESTART IDENTITY CASCADE',
     );
     for (const [name, lat, lng] of [
       ['Lahore', 31.5204, 74.3587],
@@ -760,6 +760,9 @@ describe('WapsiLoad API (e2e)', () => {
         staleRequests: expect.any(Number),
         overdueTrips: expect.any(Number),
         pendingPayments: expect.any(Number),
+        pendingVerifications: expect.any(Number),
+        openTickets: expect.any(Number),
+        passwordResets: expect.any(Number),
       });
       await admin.get('/api/admin/overview?days=5').expect(400);
     });
@@ -1151,9 +1154,11 @@ describe('WapsiLoad API (e2e)', () => {
         expect(v.body.deliveryLockedUntil).toBe(fifth.body.details.lockedUntil);
       }
 
-      // The shipper gets one alert on their panel.
+      // The shipper gets exactly one lock alert, on top; the carrier gets none.
       const inbox = await shipper.get('/api/notifications').expect(200);
-      expect(inbox.body.unreadCount).toBe(1);
+      const locks = (body: { items: { kind: string }[] }) =>
+        body.items.filter((n) => n.kind === 'OTP_LOCKED').length;
+      expect(locks(inbox.body)).toBe(1);
       expect(inbox.body.items[0]).toMatchObject({
         kind: 'OTP_LOCKED',
         shipmentId: id,
@@ -1162,7 +1167,7 @@ describe('WapsiLoad API (e2e)', () => {
       expect(inbox.body.items[0].title).toContain('5 wrong delivery codes');
       expect(JSON.stringify(inbox.body)).not.toContain(otp);
       expect(
-        (await carrier.get('/api/notifications').expect(200)).body.unreadCount,
+        locks((await carrier.get('/api/notifications').expect(200)).body),
       ).toBe(0);
 
       // After 30 minutes the count starts again from 5.
@@ -1227,7 +1232,7 @@ describe('WapsiLoad API (e2e)', () => {
         .post(`/api/notifications/${nid}/read`)
         .set(CSRF)
         .expect(200);
-      expect(read.body.unreadCount).toBe(0);
+      expect(read.body.unreadCount).toBe(inbox.body.unreadCount - 1);
       expect(read.body.items[0].read).toBe(true);
       const all = await shipper
         .post('/api/notifications/read-all')

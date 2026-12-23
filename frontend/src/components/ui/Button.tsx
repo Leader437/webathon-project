@@ -9,11 +9,11 @@ const base =
   'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 select-none'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-lacquer text-white hover:bg-[#0b5a41] active:bg-[#094a36]',
+  primary: 'bg-lacquer text-white hover:bg-night-3 active:bg-ink',
   secondary: 'border border-dust bg-sheet text-ink hover:border-ink/40',
   ghost: 'text-ink hover:bg-ink/5',
   danger: 'border border-chili/30 bg-sheet text-chili hover:bg-chili-50',
-  cargo: 'bg-marigold text-ink hover:bg-[#e3a40f]',
+  cargo: 'bg-marigold text-ink hover:bg-[#d8b577]',
 }
 
 const sizes: Record<Size, string> = {

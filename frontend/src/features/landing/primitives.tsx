@@ -165,7 +165,9 @@ export function RevealWords({
   delay?: number
 }) {
   // Running word index across lines, for the stagger delay.
-  const offsets = lines.map((_, li) => lines.slice(0, li).reduce((n, l) => n + l.split(' ').length, 0))
+  const offsets = lines.map((_, li) =>
+    lines.slice(0, li).reduce((n, l) => n + l.split(' ').length, 0),
+  )
   return (
     <motion.span className="block" initial="hidden" animate="shown">
       <span className="sr-only">{lines.join(' ')}</span>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Inbox } from 'lucide-react'
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from '@/components/ui/States'
 import { ShipmentStatusPill } from '@/components/domain/StatusPill'
+import { PersonLine } from '@/components/domain/Trust'
 import { CarrierShipmentActions } from '@/features/shipments/CarrierShipmentActions'
 import { http } from '@/lib/http'
 import { qk } from '@/lib/queryKeys'
@@ -51,7 +52,11 @@ export function RequestsPage() {
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="font-semibold">{s.shipper.businessName ?? s.shipper.fullName}</p>
+                  <PersonLine
+                    id={s.shipper.id}
+                    name={s.shipper.businessName ?? s.shipper.fullName}
+                    trust={s.shipper}
+                  />
                   <p className="figures text-sm text-muted">
                     {s.pickupStop.city.name} to {s.dropStop.city.name} · trip on{' '}
                     {formatTripDate(s.trip.departureDate)}

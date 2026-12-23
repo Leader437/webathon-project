@@ -19,6 +19,7 @@ import { StatusQuery } from '../trips/dto/trip.dto';
 import {
   CreateShipmentDto,
   DirectBookingDto,
+  FreightReceivedDto,
   ReasonDto,
 } from './dto/shipment.dto';
 import { ShipmentsService } from './shipments.service';
@@ -76,15 +77,30 @@ export class ShipmentsController {
     return this.shipments.reject(id, user, dto.reason);
   }
 
+  /** Shipper: before pickup. Carrier: one accepted booking, with a reason. */
   @Post(':id/cancel')
-  @Roles('SHIPPER')
+  @Roles('SHIPPER', 'CARRIER')
   @HttpCode(200)
   cancel(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReasonDto,
   ) {
-    return this.shipments.cancel(id, user, dto.reason);
+    return user.role === 'CARRIER'
+      ? this.shipments.cancelByCarrier(id, user, dto.reason)
+      : this.shipments.cancel(id, user, dto.reason);
+  }
+
+  /** Carrier records (or un-records) that the shipper paid the freight. */
+  @Post(':id/freight-received')
+  @Roles('CARRIER')
+  @HttpCode(200)
+  freightReceived(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: FreightReceivedDto,
+  ) {
+    return this.shipments.setFreightReceived(id, user, dto.received);
   }
 
   @Post(':id/pickup')

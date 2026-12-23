@@ -37,6 +37,30 @@ export function normalizePkPhone(input: string): string | null {
   return match ? `+92${match[1]}` : null
 }
 
+/** "+923001234567" → "0300 1234567", how people read Pakistani numbers. */
+export const phoneLocal = (e164: string) =>
+  e164.startsWith('+92') ? `0${e164.slice(3, 6)} ${e164.slice(6)}` : e164
+
+/** Opens a WhatsApp chat with a ready message. */
+export const whatsappUrl = (e164: string, message = '') =>
+  `https://wa.me/${e164.replace('+', '')}${message ? `?text=${encodeURIComponent(message)}` : ''}`
+
+const fullDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Asia/Karachi',
+})
+
+/** ISO instant → "6 Dec 2026" */
+export const formatDay = (iso: string) => fullDate.format(new Date(iso))
+
+/** "2026-12-10" plus n calendar days. */
+export function addDays(isoDate: string, n: number): string {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
+}
+
 /** Clock time in Pakistan, e.g. "3:45 PM". */
 export function formatClock(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-US', {

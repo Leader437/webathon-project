@@ -381,7 +381,7 @@ export function FeaturesBento() {
             </div>
             <div className="relative flex h-full flex-col justify-end p-7 sm:p-9">
               <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold text-white">
-                <Route className="size-3.5" /> 24 cities
+                <Route className="size-3.5" /> 76 cities
               </span>
               <h3 className="mk-h3 mt-4 max-w-[14rem] text-white">
                 On the corridors trucks already run.

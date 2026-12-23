@@ -8,6 +8,10 @@ export const ACTION_LABEL: Record<AdminActionType, string> = {
   SHIPMENT_OTP_RESET: 'Code reset',
   PAYMENT_VERIFIED: 'Payment verified',
   PAYMENT_REJECTED: 'Payment rejected',
+  CARRIER_VERIFIED: 'Carrier verified',
+  VERIFICATION_REJECTED: 'Papers rejected',
+  TICKET_RESOLVED: 'Report answered',
+  PASSWORD_RESET_ISSUED: 'Password link made',
 }
 
 export const ACTION_TONE: Record<AdminActionType, string> = {
@@ -18,6 +22,10 @@ export const ACTION_TONE: Record<AdminActionType, string> = {
   SHIPMENT_OTP_RESET: 'bg-marigold-50 text-[#7a5a1e]',
   PAYMENT_VERIFIED: 'bg-teal/15 text-cobalt',
   PAYMENT_REJECTED: 'bg-chili-50 text-chili',
+  CARRIER_VERIFIED: 'bg-teal/15 text-cobalt',
+  VERIFICATION_REJECTED: 'bg-chili-50 text-chili',
+  TICKET_RESOLVED: 'bg-teal/15 text-cobalt',
+  PASSWORD_RESET_ISSUED: 'bg-marigold-50 text-[#7a5a1e]',
 }
 
 export function targetLink(a: Pick<AdminAction, 'targetType' | 'targetId'>): string {

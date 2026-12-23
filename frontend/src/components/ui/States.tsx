@@ -52,6 +52,19 @@ export function errorMessage(error: unknown): string {
   return 'Something went wrong. Try again.'
 }
 
+/** One-line failure under a form. Renders nothing without a message. */
+export function FormError({ children }: { children: ReactNode }) {
+  if (!children) return null
+  return (
+    <p
+      role="alert"
+      className="rounded-[var(--radius-control)] bg-chili-50 px-3 py-2 text-sm text-chili"
+    >
+      {children}
+    </p>
+  )
+}
+
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
     <div

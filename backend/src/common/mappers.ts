@@ -24,6 +24,26 @@ export const toCity = (c: CityRow) => ({
   longitude: Number(c.longitude),
 });
 
+/** Columns behind the trust signals shown next to a name. */
+export const TRUST_SELECT = {
+  verifiedAt: true,
+  ratingSum: true,
+  ratingCount: true,
+} as const;
+
+/** Verified badge and average rating (one decimal, null before the first review). */
+export const trustOf = (u: {
+  verifiedAt: Date | null;
+  ratingSum: number;
+  ratingCount: number;
+}) => ({
+  verified: u.verifiedAt !== null,
+  ratingAvg: u.ratingCount
+    ? Math.round((u.ratingSum / u.ratingCount) * 10) / 10
+    : null,
+  ratingCount: u.ratingCount,
+});
+
 export const toUser = (u: UserRow) => ({
   id: u.id,
   role: u.role,
@@ -32,6 +52,7 @@ export const toUser = (u: UserRow) => ({
   businessName: u.businessName,
   email: u.email,
   homeCityId: u.homeCityId,
+  ...trustOf(u),
   createdAt: u.createdAt.toISOString(),
 });
 
@@ -55,7 +76,9 @@ export const maskReg = (reg: string) =>
 
 export const TRIP_INCLUDE = {
   stops: STOPS_INCLUDE,
-  carrier: { select: { id: true, fullName: true, businessName: true } },
+  carrier: {
+    select: { id: true, fullName: true, businessName: true, ...TRUST_SELECT },
+  },
 } as const satisfies Prisma.TripInclude;
 export type TripRow = Prisma.TripGetPayload<{ include: typeof TRIP_INCLUDE }>;
 
@@ -90,6 +113,7 @@ export function toTrip(
       fullName: t.carrier.fullName,
       businessName: t.carrier.businessName,
       completedTrips: extras.completedTrips,
+      ...trustOf(t.carrier),
     },
     createdAt: t.createdAt.toISOString(),
   };
@@ -101,6 +125,7 @@ const PARTY_SELECT = {
   fullName: true,
   businessName: true,
   phone: true,
+  ...TRUST_SELECT,
 } as const;
 
 export const SHIPMENT_INCLUDE = {
@@ -125,6 +150,7 @@ export const SHIPMENT_INCLUDE = {
   dropStop: { include: { city: { select: CITY_SELECT } } },
   shipper: { select: PARTY_SELECT },
   proof: { select: { id: true } },
+  reviews: { select: { authorId: true, rating: true, comment: true } },
 } as const satisfies Prisma.ShipmentInclude;
 export type ShipmentRow = Prisma.ShipmentGetPayload<{
   include: typeof SHIPMENT_INCLUDE;
@@ -158,12 +184,17 @@ export function toShipment(s: ShipmentRow, viewer: AuthUser) {
     fullName: string;
     businessName: string | null;
     phone: string;
+    verifiedAt: Date | null;
+    ratingSum: number;
+    ratingCount: number;
   }) => ({
     id: p.id,
     fullName: p.fullName,
     businessName: p.businessName,
     phone: contact || p.id === viewer.id ? p.phone : null,
+    ...trustOf(p),
   });
+  const mine = s.reviews.find((r) => r.authorId === viewer.id);
   return {
     id: s.id,
     referenceCode: s.referenceCode,
@@ -191,6 +222,7 @@ export function toShipment(s: ShipmentRow, viewer: AuthUser) {
       distanceKm: s.distanceKm,
       ratePerKgPaisa: s.ratePerKgPaisa,
       freightPaisa: s.freightPaisa,
+      commissionBps: s.commissionBps,
       commissionPaisa: s.commissionPaisa,
       carrierPayoutPaisa: s.carrierPayoutPaisa,
       fullTruckEstimatePaisa: s.fullTruckEstimatePaisa,
@@ -203,6 +235,9 @@ export function toShipment(s: ShipmentRow, viewer: AuthUser) {
           fullName: s.partyName ?? 'Customer',
           businessName: null,
           phone: isCarrier ? s.partyPhone : null,
+          verified: false,
+          ratingAvg: null,
+          ratingCount: 0,
         },
     carrier: party(s.trip.carrier),
     bookedByCarrier: direct,
@@ -222,6 +257,11 @@ export function toShipment(s: ShipmentRow, viewer: AuthUser) {
       : null,
     trackingToken: isShipper || isCarrier ? s.trackingToken : null,
     hasDeliveryProof: s.proof !== null,
+    /** The viewer's own review of the other side, once written. */
+    myReview: mine ? { rating: mine.rating, comment: mine.comment } : null,
+    canReview:
+      s.status === 'DELIVERED' && !direct && !mine && (isShipper || isCarrier),
+    freightPaidAt: s.freightPaidAt?.toISOString() ?? null,
     statusReason: s.statusReason,
     createdAt: s.createdAt.toISOString(),
     acceptedAt: s.acceptedAt?.toISOString() ?? null,

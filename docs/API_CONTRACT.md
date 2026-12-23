@@ -461,3 +461,56 @@ type CarrierDue = { id; carrier: Party; owedPaisa; paidPaisa; pendingPaisa; bala
 type AdminPayment = CarrierPayment & { carrier: Party; reviewedBy: { id; fullName } | null }
 ```
 `AdminOverview` gains `attention.pendingPayments` and `totals.collectedPaisa` / `totals.outstandingPaisa`. `AppNotification.kind` gains `PAYMENT_VERIFIED` and `PAYMENT_REJECTED`.
+
+## 8. Accounts, trust, route alerts and support
+
+Added by migration `20261223090000_production_readiness` (additive). All paths are under `/api`.
+
+### Changes to existing shapes
+- `User` also has `email`, `homeCityId`, `verified`, `ratingAvg` (number or null), `ratingCount`.
+- Every carrier, shipper or party summary also has `verified`, `ratingAvg`, `ratingCount`.
+- `Shipment` also has `myReview: { rating, comment } | null`, `canReview`, `freightPaidAt` and `pricing.commissionBps`.
+- `Notification` also has `link`: an in-app path, or null. Clients must open only paths that start with `/app` or `/admin`.
+- New error code `CAPACITY_BELOW_BOOKED` (409): a trip's capacity cannot drop below what is booked.
+- Requests are limited per signed-in user, and per IP only for visitors.
+
+### Account
+| Method | Path | Request | 2xx response |
+|---|---|---|---|
+| PATCH | `/users/me` | any of `fullName`, `businessName`, `email`, `homeCityId` | `{ user }`. A verified carrier cannot change `fullName`. |
+| PATCH | `/users/me/password` | `currentPassword`, `newPassword` | 204. Other sessions are logged out. |
+| GET | `/users/:id/profile` | - | Public profile: name, role, business, home city, `completedCount`, `memberSince`, trust fields, latest `reviews`. No phone or email. |
+| POST | `/auth/forgot-password` | `phone` | 204 always, whether or not the number exists. Puts the request in the admin queue. |
+| POST | `/auth/reset-password` | `token`, `newPassword` | 204. The link works once, for 24 hours. |
+
+Ten wrong passwords for one number lock its login for 15 minutes.
+
+### Bookings and trips
+| Method | Path | Role | Notes |
+|---|---|---|---|
+| POST | `/shipments/:id/cancel` | Either party | Before pickup. `reason` is required from the carrier. |
+| POST | `/shipments/:id/freight-received` | Carrier | `{ received: boolean }`. A record only; no money moves. |
+| POST | `/shipments/:id/review` | Either party | `{ rating: 1-5, comment? }`, once, after delivery. Not on direct bookings. |
+| PATCH | `/trips/:id` | Carrier | Open trips. Route and date are locked once there are live bookings. |
+
+### Route alerts
+| Method | Path | Role | Notes |
+|---|---|---|---|
+| GET, POST | `/route-alerts` | Shipper | `originCityId`, `destinationCityId`, `weightKg`, `dateFrom`, `dateTo`. Up to 10 active, 90 days ahead. |
+| DELETE | `/route-alerts/:id` | Shipper | 204 |
+| GET | `/route-alerts/demand` | Carrier | `{ origin, destination, shippers, weightKg, dateFrom, dateTo }[]`. Never says who. |
+
+A new trip that fits an alert sends a `ROUTE_MATCH` notification that links to `/app/search?from=&to=&date=&kg=`.
+
+### Verification and support
+| Method | Path | Role | Notes |
+|---|---|---|---|
+| GET, POST | `/verification` | Carrier | POST is multipart: `cnic`, `vehicle` (JPEG/PNG/WebP, 1 MB each). |
+| GET, POST | `/support/tickets` | Shipper, carrier | `category`, `message`, `shipmentId?`. Up to 10 open. |
+| GET | `/admin/verifications` | Admin | `status`, `q`, paging; adds `pendingCount` |
+| GET | `/admin/verifications/:id/papers/cnic` or `/vehicle` | Admin | Image bytes |
+| POST | `/admin/verifications/:id/approve` or `/reject` | Admin | Reject needs `reason` and erases the photos. |
+| GET | `/admin/tickets` | Admin | `status`, `q`, paging; adds `openCount` |
+| POST | `/admin/tickets/:id/resolve` | Admin | `reply`, 3 to 1000 characters |
+| GET | `/admin/password-resets` | Admin | `status=waiting` or `all`; adds `waitingCount` |
+| POST | `/admin/password-resets/:id/issue` | Admin | `{ phone, link, expiresAt }`. The link is shown once; only its hash is stored. |

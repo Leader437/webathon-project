@@ -313,8 +313,17 @@ Added by migration `20261207090000_…`. `id uuid PK`, `user_id` FK → users ON
 ### carrier_payments
 Added by migration `20261208090000_carrier_payments` (additive). `carrier_id` FK → users ON DELETE RESTRICT, `amount_paisa int` CHECK 100 – 1e9, `method` enum `PaymentMethod` (EASYPAISA, JAZZCASH), `transaction_ref varchar(40)`, `screenshot bytea`, `mime_type` CHECK jpeg/png/webp, `size_bytes` CHECK 1 – 1 MiB, `status` enum `PaymentStatus` (PENDING, VERIFIED, REJECTED), `review_note varchar(300)`, `reviewed_by_id` FK → users ON DELETE SET NULL, `reviewed_at`, `created_at`. Indexes (carrier_id, created_at DESC), (status, created_at DESC). **Partial unique** `(method, transaction_ref) WHERE status <> 'REJECTED'`: one live claim per transaction ID. Dues are derived, never stored: commission of the carrier's DELIVERED shipments minus VERIFIED payments. The same migration widens `admin_actions.target_type` to include `PAYMENT`.
 
+### reviews, route_alerts, carrier_verifications, support_tickets, password_resets
+Added by migration `20261223090000_production_readiness` (additive).
+- `reviews`: `shipment_id`, `author_id`, `subject_id`, `rating` 1-5, `comment varchar(500)`. UNIQUE(shipment_id, author_id). `users.rating_sum` and `users.rating_count` are updated in the same transaction.
+- `route_alerts`: `shipper_id`, origin and destination city, `weight_kg`, `date_from`, `date_to`, `match_count`, `last_matched_at`. Deleted 30 days after `date_to`.
+- `carrier_verifications`: `carrier_id`, `status` PENDING / APPROVED / REJECTED, two photos (`bytea`, erased on rejection), review note and reviewer. Approval sets `users.verified_at`.
+- `support_tickets`: `user_id`, `shipment_id?`, `category`, `message`, `status` OPEN / RESOLVED, `reply`, who answered and when.
+- `password_resets`: who asked, who issued the link, expiry and use. Only a hash of the token is stored.
+- New columns: `shipments.freight_paid_at`, `notifications.link`.
+
 ### ratings
-FK shipment_id → shipments ON DELETE CASCADE; FK rater_id, ratee_id → users. `stars smallint CHECK 1–5`, `comment varchar(500)`. **UNIQUE(shipment_id, rater_id)**, CHECK rater_id <> ratee_id. Index(ratee_id, created_at DESC).
+_Planned design, replaced by `reviews` above._ FK shipment_id → shipments ON DELETE CASCADE; FK rater_id, ratee_id → users. `stars smallint CHECK 1–5`, `comment varchar(500)`. **UNIQUE(shipment_id, rater_id)**, CHECK rater_id <> ratee_id. Index(ratee_id, created_at DESC).
 
 ## 6. Business rules enforced at the data layer
 

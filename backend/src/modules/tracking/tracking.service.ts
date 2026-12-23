@@ -10,6 +10,10 @@ import {
 import { CITY_SELECT, toCity } from '../../common/mappers';
 import { toDateString } from '../../common/utils/dates';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  NotificationsService,
+  type NotificationInput,
+} from '../notifications/notifications.service';
 import { bulkTransition } from '../shipments/shipment-events';
 
 /** A shipment whose truck's check-ins its shipper and tracking link may see. */
@@ -22,7 +26,10 @@ const LIVE_STATUSES: ShipmentStatus[] = [
 
 @Injectable()
 export class TrackingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /** Carrier check-in; trip must be IN_PROGRESS. PICKED_UP shipments move to IN_TRANSIT. */
   async checkIn(
@@ -68,6 +75,23 @@ export class TrackingService {
         carrier.id,
         'First check-in',
         { inTransitAt: new Date() },
+      );
+      const onBoard = await tx.shipment.findMany({
+        where: { tripId, status: 'IN_TRANSIT', shipperId: { not: null } },
+        select: { id: true, shipperId: true, referenceCode: true },
+      });
+      await this.notifications.createMany(
+        onBoard.map((s): NotificationInput => ({
+          userId: s.shipperId!,
+          shipmentId: s.id,
+          kind: 'SHIPMENT_CHECK_IN',
+          title: `${s.referenceCode} reached ${c.city.name}`,
+          body: note
+            ? `The driver says: ${note}`
+            : `The driver checked in at ${c.city.name} with your goods on board.`,
+          link: `/app/shipments/${s.id}`,
+        })),
+        tx,
       );
       return c;
     });

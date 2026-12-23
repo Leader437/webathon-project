@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { PricingModule } from '../pricing/pricing.module';
 import {
   DirectBookingsController,
@@ -7,7 +8,7 @@ import {
 import { ShipmentsService } from './shipments.service';
 
 @Module({
-  imports: [PricingModule],
+  imports: [PricingModule, NotificationsModule],
   controllers: [ShipmentsController, DirectBookingsController],
   providers: [ShipmentsService],
   exports: [ShipmentsService],

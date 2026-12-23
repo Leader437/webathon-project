@@ -10,9 +10,13 @@ import type {
   AdminUser,
   AdminUserDetail,
   DuesPage,
+  IssuedReset,
   OverviewRange,
   Page,
+  PasswordResetsPageData,
   PaymentsPage,
+  TicketsPageData,
+  VerificationsPageData,
 } from './types'
 
 type Query = Record<string, string | number | undefined>
@@ -117,3 +121,36 @@ export function useReviewPayment() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: adminKeys.all }),
   })
 }
+
+/** Work queues: a page of rows plus how many still wait. */
+function useQueue<T>(kind: string, q: Query) {
+  return useQuery({
+    queryKey: adminKeys.list(kind, q),
+    queryFn: ({ signal }) => http.get<T>(`/admin/${kind}`, { query: q, signal }),
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+  })
+}
+
+export const useAdminVerifications = (q: Query) =>
+  useQueue<VerificationsPageData>('verifications', q)
+export const useAdminTickets = (q: Query) => useQueue<TicketsPageData>('tickets', q)
+export const useAdminPasswordResets = (q: Query) =>
+  useQueue<PasswordResetsPageData>('password-resets', q)
+
+export const useReviewVerification = () =>
+  useAdminMutation((v: { id: string; verdict: 'approve' | 'reject'; reason: string }) =>
+    http.post(
+      `/admin/verifications/${v.id}/${v.verdict}`,
+      v.verdict === 'reject' ? { reason: v.reason } : undefined,
+    ),
+  )
+export const useResolveTicket = () =>
+  useAdminMutation((v: { id: string; reply: string }) =>
+    http.post(`/admin/tickets/${v.id}/resolve`, { reply: v.reply }),
+  )
+export const useIssueReset = () =>
+  useAdminMutation((id: string) => http.post<IssuedReset>(`/admin/password-resets/${id}/issue`))
+
+export const paperUrl = (id: string, kind: 'cnic' | 'vehicle') =>
+  `${import.meta.env.VITE_API_BASE_URL ?? '/api'}/admin/verifications/${id}/papers/${kind}`

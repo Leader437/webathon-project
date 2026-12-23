@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { config } from '../../config/env';
 import { AppException, notFound, validationFailed } from '../../common/errors';
-import { toUser } from '../../common/mappers';
+import { TRUST_SELECT, toUser, trustOf } from '../../common/mappers';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ChangePasswordDto, UpdateProfileDto } from './users.dto';
 
@@ -24,6 +24,18 @@ export class UsersService {
         select: { id: true },
       });
       if (!city) throw validationFailed('homeCityId', 'Unknown city.');
+    }
+    if (dto.fullName !== undefined) {
+      // The badge vouches for a name an admin compared with the CNIC.
+      const current = await this.prisma.user.findUniqueOrThrow({
+        where: { id },
+        select: { fullName: true, verifiedAt: true },
+      });
+      if (current.verifiedAt && current.fullName !== dto.fullName)
+        throw validationFailed(
+          'fullName',
+          'Your name is verified. Ask support to change it.',
+        );
     }
     try {
       const user = await this.prisma.user.update({
@@ -103,6 +115,8 @@ export class UsersService {
         businessName: true,
         createdAt: true,
         isActive: true,
+        homeCity: { select: { name: true } },
+        ...TRUST_SELECT,
       },
     });
     if (!user || !user.isActive || user.role === 'ADMIN')
@@ -115,6 +129,18 @@ export class UsersService {
         : await this.prisma.shipment.count({
             where: { shipperId: id, status: 'DELIVERED' },
           });
+    const reviews = await this.prisma.review.findMany({
+      where: { subjectId: id },
+      select: {
+        id: true,
+        rating: true,
+        comment: true,
+        createdAt: true,
+        author: { select: { fullName: true, businessName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
     return {
       id: user.id,
       fullName: user.fullName,
@@ -122,6 +148,15 @@ export class UsersService {
       businessName: user.businessName,
       completedCount,
       memberSince: user.createdAt.toISOString(),
+      homeCity: user.homeCity?.name ?? null,
+      ...trustOf(user),
+      reviews: reviews.map((r) => ({
+        id: r.id,
+        rating: r.rating,
+        comment: r.comment,
+        createdAt: r.createdAt.toISOString(),
+        author: r.author.businessName ?? r.author.fullName,
+      })),
     };
   }
 }

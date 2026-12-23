@@ -166,3 +166,17 @@ Contract §7. Migration `20261208090000_carrier_payments` (additive; also widens
 | Admin | `GET /admin/dues` (one raw SQL over users × delivered commission × payments, with totals), `GET /admin/payments` (queue, oldest pending first), screenshot, verify/reject. Review is conditional on PENDING and writes the audit row and the carrier notification in one transaction. Overview: `attention.pendingPayments`, `totals.collectedPaisa/outstandingPaisa`. |
 | Config | `PAYMENT_ACCOUNT_TITLE`, `PAYMENT_EASYPAISA_NUMBER`, `PAYMENT_JAZZCASH_NUMBER` (optional). |
 | Tests | 2 new e2e tests (carrier summary, submit, validation, duplicate TID, screenshot ownership; admin dues, queue search, verify, double review 409, reject reason, carrier alerts, resubmitting a rejected TID, audit, overview). |
+
+## Production readiness (branch `feature/production-readiness`)
+
+Contract §8. Migration `20261223090000_production_readiness` (additive).
+
+| Item | What |
+|---|---|
+| Alerts | Every booking and trip change tells the other side, in the same transaction, with an in-app link. |
+| Accounts | Password recovery through an admin queue (24-hour one-time link, only its hash stored), login lock per number, limits per signed-in user. |
+| Trust | Reviews with running totals on `users`, public profile, carrier verification with admin-only photos. |
+| Demand | Route alerts matched when a trip is posted; anonymous totals for carriers. |
+| Control | Carrier cancels one booking with a reason, trip editing with locks, freight record. |
+| Housekeeping | Start-up and hourly: expires dead requests, closes empty past trips, reminds about unstarted ones, prunes old rows. |
+| Tests | e2e 34 (`app`) + 22 (`production`), unit 24. |

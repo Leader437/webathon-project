@@ -1,5 +1,6 @@
 import { GoodsCategory } from '@prisma/client';
 import {
+  IsBoolean,
   IsEnum,
   IsInt,
   IsOptional,
@@ -85,6 +86,11 @@ export class DirectBookingDto extends ShipmentDetailsDto {
     message: 'partyPhone must look like 03XXXXXXXXX or +923XXXXXXXXX',
   })
   partyPhone!: string;
+}
+
+export class FreightReceivedDto {
+  @IsBoolean()
+  received!: boolean;
 }
 
 export class ReasonDto {

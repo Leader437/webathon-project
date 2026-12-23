@@ -4,6 +4,7 @@ import {
   Boxes,
   Home,
   Inbox,
+  LifeBuoy,
   LogOut,
   PackageSearch,
   Route as RouteIcon,
@@ -64,7 +65,7 @@ export function AppShell() {
     logout.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) })
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[272px_1fr]">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-sheet focus:p-2"
@@ -73,7 +74,7 @@ export function AppShell() {
       </a>
 
       {/* Desktop rail */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-dust bg-sheet px-4 py-5 lg:flex">
+      <aside className="sticky top-0 z-30 hidden h-dvh flex-col border-r border-dust bg-sheet px-4 py-5 lg:flex">
         <div className="flex items-center justify-between gap-2">
           <Brand to="/app" />
           <NotificationBell />
@@ -104,10 +105,19 @@ export function AppShell() {
           {user.businessName && (
             <p className="truncate px-3 text-sm text-muted">{user.businessName}</p>
           )}
+          <NavLink
+            to="/app/support"
+            className={({ isActive }) =>
+              `mt-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3 font-semibold ${isActive ? 'bg-lacquer-50 text-lacquer' : 'text-muted hover:bg-ink/5 hover:text-ink'}`
+            }
+          >
+            <LifeBuoy className="size-5" aria-hidden="true" />
+            Support
+          </NavLink>
           <button
             type="button"
             onClick={onLogout}
-            className="mt-2 flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3 font-semibold text-muted hover:bg-ink/5 hover:text-ink"
+            className="flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3 font-semibold text-muted hover:bg-ink/5 hover:text-ink"
           >
             <LogOut className="size-5" aria-hidden="true" />
             Log out

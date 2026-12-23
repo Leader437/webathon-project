@@ -6,6 +6,7 @@ import {
   todayKarachi,
 } from '../../common/utils/dates';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PasswordResetService } from '../auth/password-reset.service';
 import { AdminService } from './admin.service';
 import type { OverviewRange } from './admin.dto';
 
@@ -45,6 +46,7 @@ export class AdminAnalyticsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly admin: AdminService,
+    private readonly resets: PasswordResetService,
   ) {}
 
   /** Business overview for the admin dashboard: KPIs for the window, all-time totals, daily series, mixes and alerts. */
@@ -243,8 +245,17 @@ export class AdminAnalyticsService {
     });
 
     // Platform dues from carriers (see PaymentsService).
-    const [pendingPayments, collected] = await Promise.all([
+    const [
+      pendingPayments,
+      pendingVerifications,
+      openTickets,
+      passwordResets,
+      collected,
+    ] = await Promise.all([
       this.prisma.carrierPayment.count({ where: { status: 'PENDING' } }),
+      this.prisma.carrierVerification.count({ where: { status: 'PENDING' } }),
+      this.prisma.supportTicket.count({ where: { status: 'OPEN' } }),
+      this.resets.countWaiting(),
       this.prisma.carrierPayment.aggregate({
         where: { status: 'VERIFIED' },
         _sum: { amountPaisa: true },
@@ -309,7 +320,15 @@ export class AdminAnalyticsService {
         delivered: c.delivered,
         payoutPaisa: c.payout,
       })),
-      attention: { otpLocked, staleRequests, overdueTrips, pendingPayments },
+      attention: {
+        otpLocked,
+        staleRequests,
+        overdueTrips,
+        pendingPayments,
+        pendingVerifications,
+        openTickets,
+        passwordResets,
+      },
       recentActions: recentActions.items,
     };
   }

@@ -3,11 +3,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowRight,
+  BadgeCheck,
   Boxes,
   CalendarClock,
   Gauge,
   HandCoins,
   KeyRound,
+  LifeBuoy,
+  LockKeyhole,
   PackageCheck,
   RefreshCw,
   Route as RouteIcon,
@@ -257,6 +260,27 @@ export function OverviewPage() {
                     to: '/admin/payments?tab=payments&status=PENDING',
                   },
                   {
+                    n: d.attention.openTickets,
+                    icon: LifeBuoy,
+                    title: 'Problem reports to answer',
+                    body: 'Shippers and carriers wrote to support.',
+                    to: '/admin/tickets',
+                  },
+                  {
+                    n: d.attention.passwordResets,
+                    icon: LockKeyhole,
+                    title: 'Forgotten passwords',
+                    body: 'They cannot log in until you send a link by WhatsApp.',
+                    to: '/admin/password-resets',
+                  },
+                  {
+                    n: d.attention.pendingVerifications,
+                    icon: BadgeCheck,
+                    title: 'Carrier papers to check',
+                    body: 'Compare the CNIC and vehicle papers with the account.',
+                    to: '/admin/verifications',
+                  },
+                  {
                     n: d.attention.staleRequests,
                     icon: AlertTriangle,
                     title: 'Requests waiting over 48 h',
@@ -270,29 +294,32 @@ export function OverviewPage() {
                     body: 'Departure date passed while the trip is still open.',
                     to: '/admin/trips?status=OPEN',
                   },
-                ].map((a) => (
-                  <li key={a.title}>
-                    <Link
-                      to={a.to}
-                      className={`group flex items-start gap-3 rounded-2xl border p-3.5 transition-colors ${a.n ? 'border-marigold/40 bg-marigold-50/60 hover:border-marigold' : 'border-ink/[0.06] hover:border-ink/15'}`}
-                    >
-                      <span
-                        className={`grid size-9 shrink-0 place-items-center rounded-full ${a.n ? 'bg-marigold text-ink' : 'bg-ink/[0.05] text-muted'}`}
+                ]
+                  // Waiting work first; the empty queues stay visible below it.
+                  .sort((a, b) => Number(b.n > 0) - Number(a.n > 0))
+                  .map((a) => (
+                    <li key={a.title}>
+                      <Link
+                        to={a.to}
+                        className={`group flex items-start gap-3 rounded-2xl border p-3.5 transition-colors ${a.n ? 'border-marigold/40 bg-marigold-50/60 hover:border-marigold' : 'border-ink/[0.06] hover:border-ink/15'}`}
                       >
-                        <a.icon className="size-4" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-ink">{a.title}</span>
-                          <span className="adm-num text-xl text-ink">{a.n}</span>
+                        <span
+                          className={`grid size-9 shrink-0 place-items-center rounded-full ${a.n ? 'bg-marigold text-ink' : 'bg-ink/[0.05] text-muted'}`}
+                        >
+                          <a.icon className="size-4" aria-hidden="true" />
                         </span>
-                        <span className="mt-0.5 block text-xs leading-snug text-muted">
-                          {a.body}
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-semibold text-ink">{a.title}</span>
+                            <span className="adm-num text-xl text-ink">{a.n}</span>
+                          </span>
+                          <span className="mt-0.5 block text-xs leading-snug text-muted">
+                            {a.body}
+                          </span>
                         </span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
+                      </Link>
+                    </li>
+                  ))}
               </ul>
             </Card>
           </div>

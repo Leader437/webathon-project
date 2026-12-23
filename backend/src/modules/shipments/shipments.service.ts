@@ -7,6 +7,7 @@ import {
   forbidden,
   invalidState,
   notFound,
+  validationFailed,
 } from '../../common/errors';
 import {
   SHIPMENT_INCLUDE,
@@ -21,6 +22,10 @@ import {
 import { normalizePhone } from '../../common/utils/phone';
 import { PrismaService } from '../../prisma/prisma.service';
 import { commission, quote } from '../pricing/pricing.calc';
+import {
+  NotificationsService,
+  type NotificationKind,
+} from '../notifications/notifications.service';
 import { PricingService } from '../pricing/pricing.service';
 import {
   CreateShipmentDto,
@@ -30,11 +35,14 @@ import {
 
 type Tx = Prisma.TransactionClient;
 
+const kg = (n: number) => `${new Intl.NumberFormat('en-PK').format(n)} kg`;
+
 @Injectable()
 export class ShipmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly pricing: PricingService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ───────────────────────── queries ─────────────────────────
@@ -138,6 +146,17 @@ export class ShipmentsService {
           actorId: shipper.id,
         },
       });
+      await this.notifications.create(
+        {
+          userId: trip.carrierId,
+          shipmentId: s.id,
+          kind: 'BOOKING_REQUESTED',
+          title: `New request: ${kg(dto.weightKg)}, ${pickup.city.name} to ${drop.city.name}`,
+          body: `${dto.goodsDescription}. Accept it to reserve the space, or reject it so the shipper can look elsewhere.`,
+          link: `/app/shipments/${s.id}`,
+        },
+        tx,
+      );
       return s.id;
     });
     return this.view(id, shipper);
@@ -324,14 +343,18 @@ export class ShipmentsService {
         otpCode: otpCode(),
         trackingToken: trackingToken(),
       });
+      await this.tellShipper(tx, s, 'BOOKING_ACCEPTED', {
+        title: `${s.referenceCode} accepted`,
+        body: `Your space is reserved. Send the delivery code to your receiver: the driver needs it to hand over the goods.`,
+      });
     });
     return this.view(id, carrier);
   }
 
   async reject(id: string, carrier: AuthUser, reason?: string) {
-    await this.loadForCarrier(id, carrier);
-    await this.prisma.$transaction((tx) =>
-      this.transition(
+    const s = await this.loadForCarrier(id, carrier);
+    await this.prisma.$transaction(async (tx) => {
+      await this.transition(
         tx,
         id,
         ['REQUESTED'],
@@ -339,8 +362,12 @@ export class ShipmentsService {
         carrier.id,
         { closedAt: new Date(), statusReason: reason ?? null },
         reason,
-      ),
-    );
+      );
+      await this.tellShipper(tx, s, 'BOOKING_REJECTED', {
+        title: `${s.referenceCode} was not accepted`,
+        body: `${reason ? `The carrier said: ${reason}. ` : ''}You have not been charged. Look for another truck on this route.`,
+      });
+    });
     return this.view(id, carrier);
   }
 
@@ -348,29 +375,106 @@ export class ShipmentsService {
     const s = await this.loadForCarrier(id, carrier);
     if (s.trip.status !== 'OPEN' && s.trip.status !== 'IN_PROGRESS')
       throw invalidState('This trip is closed.');
-    await this.prisma.$transaction((tx) =>
-      this.transition(tx, id, ['ACCEPTED'], 'PICKED_UP', carrier.id, {
+    await this.prisma.$transaction(async (tx) => {
+      await this.transition(tx, id, ['ACCEPTED'], 'PICKED_UP', carrier.id, {
         pickedUpAt: new Date(),
-      }),
-    );
+      });
+      await this.tellShipper(tx, s, 'SHIPMENT_PICKED_UP', {
+        title: `${s.referenceCode} picked up`,
+        body: 'The carrier has your goods. You will hear from us at each check-in on the way.',
+      });
+    });
     return this.view(id, carrier);
   }
 
   async inTransit(id: string, carrier: AuthUser) {
-    await this.loadForCarrier(id, carrier);
-    await this.prisma.$transaction((tx) =>
-      this.transition(tx, id, ['PICKED_UP'], 'IN_TRANSIT', carrier.id, {
+    const s = await this.loadForCarrier(id, carrier);
+    await this.prisma.$transaction(async (tx) => {
+      await this.transition(tx, id, ['PICKED_UP'], 'IN_TRANSIT', carrier.id, {
         inTransitAt: new Date(),
-      }),
-    );
+      });
+      await this.tellShipper(tx, s, 'SHIPMENT_IN_TRANSIT', {
+        title: `${s.referenceCode} is on the way`,
+        body: 'The truck has left with your goods.',
+      });
+    });
     return this.view(id, carrier);
+  }
+
+  /**
+   * Carrier drops one accepted booking without cancelling the whole trip. Also
+   * the only way to undo a direct booking.
+   */
+  async cancelByCarrier(id: string, carrier: AuthUser, reason?: string) {
+    const s = await this.loadForCarrier(id, carrier);
+    if (s.status === 'REQUESTED')
+      throw invalidState('Reject this request instead of cancelling it.');
+    if (!reason || reason.trim().length < 3)
+      throw validationFailed('reason', 'Tell the shipper why.');
+    await this.cancelAs(id, carrier.id, reason, 'carrier');
+    return this.view(id, carrier);
+  }
+
+  /**
+   * Carrier records that the shipper paid the freight, or takes the mark back.
+   * WapsiLoad does not move this money; it is a shared note both sides see.
+   */
+  async setFreightReceived(id: string, carrier: AuthUser, received: boolean) {
+    const s = await this.loadForCarrier(id, carrier);
+    await this.prisma.$transaction(async (tx) => {
+      const n = await tx.shipment.updateMany({
+        where: {
+          id,
+          status: { in: ['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED'] },
+          freightPaidAt: received ? null : { not: null },
+        },
+        data: { freightPaidAt: received ? new Date() : null },
+      });
+      if (n.count === 0) {
+        if (
+          !['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED'].includes(
+            s.status,
+          )
+        )
+          throw invalidState(
+            'Freight can only be recorded on an accepted or delivered shipment.',
+          );
+        return; // already in that state
+      }
+      if (received)
+        await this.tellShipper(tx, s, 'FREIGHT_RECEIVED', {
+          title: `Freight received for ${s.referenceCode}`,
+          body: 'The carrier has recorded your payment. If you have not paid yet, report a problem on the shipment page.',
+        });
+    });
+    return this.view(id, carrier);
+  }
+
+  /** One alert to the shipper of a loaded shipment; nothing for direct bookings. */
+  private async tellShipper(
+    tx: Tx,
+    s: { id: string; shipperId: string | null },
+    kind: NotificationKind,
+    text: { title: string; body: string },
+  ) {
+    if (!s.shipperId) return;
+    await this.notifications.create(
+      {
+        userId: s.shipperId,
+        shipmentId: s.id,
+        kind,
+        link: `/app/shipments/${s.id}`,
+        ...text,
+      },
+      tx,
+    );
   }
 
   // ───────────────────────── shipper actions ─────────────────────────
 
   /** Shipper cancels before pickup; releases reserved kg if it was ACCEPTED. */
   async cancel(id: string, shipper: AuthUser, reason?: string) {
-    await this.cancelAs(id, shipper.id, reason, (s) => {
+    await this.cancelAs(id, shipper.id, reason, 'shipper', (s) => {
       if (s.shipperId !== shipper.id)
         throw forbidden('This is not your shipment.');
     });
@@ -378,14 +482,16 @@ export class ShipmentsService {
   }
 
   /**
-   * Shared by the shipper and the admin panel: REQUESTED/ACCEPTED → CANCELLED,
-   * releasing reserved kg when it was accepted. `authorize` runs after the
+   * Shared by the shipper, the carrier and the admin panel: REQUESTED/ACCEPTED → CANCELLED,
+   * releasing reserved kg when it was accepted, and telling whichever side did
+   * not do it. `authorize` runs after the
    * shipment is found and may throw.
    */
   async cancelAs(
     id: string,
     actorId: string,
     reason: string | undefined,
+    by: 'shipper' | 'carrier' | 'admin',
     authorize: (s: { shipperId: string | null }) => void = () => undefined,
     after?: (tx: Tx) => Promise<unknown>,
   ) {
@@ -397,6 +503,8 @@ export class ShipmentsService {
         tripId: true,
         weightKg: true,
         status: true,
+        referenceCode: true,
+        trip: { select: { carrierId: true } },
       },
     });
     if (!s) throw notFound('Shipment');
@@ -425,6 +533,25 @@ export class ShipmentsService {
           UPDATE trips SET booked_kg = booked_kg - ${s.weightKg}, updated_at = now()
            WHERE id = ${s.tripId}::uuid AND status IN ('OPEN', 'IN_PROGRESS')`;
       }
+      const why = reason ? ` Reason: ${reason}` : '';
+      const title = `${s.referenceCode} cancelled`;
+      if (by !== 'shipper')
+        await this.tellShipper(tx, s, 'BOOKING_CANCELLED', {
+          title,
+          body: `This booking will not travel. You can book another truck on the same route.${why}`,
+        });
+      if (by !== 'carrier')
+        await this.notifications.create(
+          {
+            userId: s.trip.carrierId,
+            shipmentId: s.id,
+            kind: 'BOOKING_CANCELLED',
+            title,
+            body: `${s.status === 'ACCEPTED' ? `${kg(s.weightKg)} is free again on your truck.` : 'The request was withdrawn.'}${why}`,
+            link: `/app/shipments/${s.id}`,
+          },
+          tx,
+        );
       if (after) await after(tx);
     });
   }

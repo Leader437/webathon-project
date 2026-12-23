@@ -211,6 +211,23 @@ export function RoleBadge({ role }: { role: Role }) {
   )
 }
 
+const queueTone = {
+  wait: 'bg-marigold-50 text-[#7a5a1e]',
+  done: 'bg-teal/15 text-cobalt',
+  bad: 'bg-chili-50 text-chili',
+}
+
+/** Where one item in a work queue stands. */
+export function QueuePill({ tone, label }: { tone: keyof typeof queueTone; label: string }) {
+  return (
+    <span
+      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${queueTone[tone]}`}
+    >
+      {label}
+    </span>
+  )
+}
+
 export function ActiveBadge({ active }: { active: boolean }) {
   return active ? (
     <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-cobalt">

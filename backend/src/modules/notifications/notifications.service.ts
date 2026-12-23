@@ -5,7 +5,45 @@ import { notFound } from '../../common/errors';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export type NotificationKind =
-  'OTP_LOCKED' | 'PAYMENT_VERIFIED' | 'PAYMENT_REJECTED';
+  | 'OTP_LOCKED'
+  | 'PAYMENT_VERIFIED'
+  | 'PAYMENT_REJECTED'
+  | 'BOOKING_REQUESTED'
+  | 'BOOKING_ACCEPTED'
+  | 'BOOKING_REJECTED'
+  | 'BOOKING_CANCELLED'
+  | 'BOOKING_EXPIRED'
+  | 'SHIPMENT_PICKED_UP'
+  | 'SHIPMENT_IN_TRANSIT'
+  | 'SHIPMENT_CHECK_IN'
+  | 'SHIPMENT_DELIVERED'
+  | 'FREIGHT_RECEIVED'
+  | 'TRIP_CLOSED'
+  | 'TRIP_OVERDUE'
+  | 'ROUTE_MATCH'
+  | 'REVIEW_RECEIVED'
+  | 'VERIFICATION_APPROVED'
+  | 'VERIFICATION_REJECTED'
+  | 'TICKET_ANSWERED';
+
+export interface NotificationInput {
+  userId: string;
+  shipmentId?: string | null;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  /** In-app path the alert opens. */
+  link?: string | null;
+}
+
+const toRow = (input: NotificationInput) => ({
+  userId: input.userId,
+  shipmentId: input.shipmentId ?? null,
+  kind: input.kind,
+  title: input.title.slice(0, 120),
+  body: input.body.slice(0, 300),
+  link: input.link ?? null,
+});
 
 const LIST_LIMIT = 30;
 
@@ -15,25 +53,22 @@ export class NotificationsService {
 
   /** Writes one alert. Pass `db` to write inside an existing transaction. */
   create(
-    input: {
-      userId: string;
-      shipmentId?: string | null;
-      kind: NotificationKind;
-      title: string;
-      body: string;
-    },
+    input: NotificationInput,
     db: Prisma.TransactionClient | PrismaService = this.prisma,
   ) {
     return db.notification.create({
-      data: {
-        userId: input.userId,
-        shipmentId: input.shipmentId ?? null,
-        kind: input.kind,
-        title: input.title.slice(0, 120),
-        body: input.body.slice(0, 300),
-      },
+      data: toRow(input),
       select: { id: true },
     });
+  }
+
+  /** Writes several alerts in one statement. */
+  async createMany(
+    inputs: NotificationInput[],
+    db: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<void> {
+    if (inputs.length === 0) return;
+    await db.notification.createMany({ data: inputs.map(toRow) });
   }
 
   async mine(user: AuthUser) {
@@ -48,6 +83,7 @@ export class NotificationsService {
           title: true,
           body: true,
           shipmentId: true,
+          link: true,
           readAt: true,
           createdAt: true,
         },
@@ -64,6 +100,7 @@ export class NotificationsService {
         title: n.title,
         body: n.body,
         shipmentId: n.shipmentId,
+        link: n.link,
         read: n.readAt !== null,
         createdAt: n.createdAt.toISOString(),
       })),
