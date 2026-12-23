@@ -34,7 +34,9 @@ flowchart TD
   rprod --> neon[(Neon production)]
 ```
 
-## 4. GitHub Actions — `.github/workflows/ci.yml` (planned)
+## 4. GitHub Actions — `.github/workflows/ci.yml` (built)
+
+_The workflow file is the reference. It uses the Node version in `.nvmrc`, and Postgres without a password. Render waits for it only if auto-deploy is set to "After CI checks pass" in its dashboard._
 
 Triggers: `pull_request` (to `development`, `main`), `push` (to `development`, `main`). Concurrency group per ref cancels superseded runs. Node 20 with npm cache keyed per lockfile.
 

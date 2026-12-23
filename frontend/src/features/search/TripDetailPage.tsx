@@ -11,13 +11,14 @@ import { LoadBar } from '@/components/domain/LoadBar'
 import { PriceBreakdown } from '@/components/domain/PriceBreakdown'
 import { RouteLine } from '@/components/domain/RouteLine'
 import { TripStatusPill } from '@/components/domain/StatusPill'
+import { PersonLine } from '@/components/domain/Trust'
 import { useTrip } from '@/features/trips/api'
-import { useCreateShipment, useQuote } from '@/features/shipments/api'
-import { formatKg, formatRatePerKg, formatTripDate } from '@/lib/format'
+import { useCreateShipment, useQuote, useShipment } from '@/features/shipments/api'
+import { formatKg, formatRatePerKg, formatTripDate, phoneLocal } from '@/lib/format'
 import { goodsCategoryLabel, truckTypeLabel } from '@/lib/labels'
 import { applyServerErrors, optionalText, pkPhone, text } from '@/lib/validation'
 import { ApiError } from '@/lib/http'
-import type { GoodsCategory, Trip } from '@/types/api'
+import type { GoodsCategory, Shipment, Trip } from '@/types/api'
 
 const CATEGORIES = Object.keys(goodsCategoryLabel) as GoodsCategory[]
 const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: goodsCategoryLabel[c] }))
@@ -54,11 +55,14 @@ function BookingForm({
   from,
   to,
   kg,
+  again,
 }: {
   trip: Trip
   from?: number
   to?: number
   kg?: number
+  /** An earlier shipment to repeat: its goods, addresses and receiver are filled in. */
+  again?: Shipment
 }) {
   const schema = makeSchema(trip)
   type FormIn = z.input<typeof schema>
@@ -79,7 +83,13 @@ function BookingForm({
       pickupCityId: from ?? trip.stops[0].city.id,
       dropCityId: to ?? trip.stops[trip.stops.length - 1].city.id,
       weightKg: kg ?? 500,
-      goodsCategory: 'GENERAL',
+      goodsCategory: again?.goodsCategory ?? 'GENERAL',
+      goodsDescription: again?.goodsDescription,
+      pickupAddress: again?.pickupAddress,
+      dropAddress: again?.dropAddress,
+      receiverName: again?.receiverName,
+      receiverPhone: again && phoneLocal(again.receiverPhone),
+      notes: again?.notes ?? undefined,
     },
   })
 
@@ -226,6 +236,17 @@ function BookingForm({
         >
           Request booking
         </Button>
+        <p className="mt-3 text-sm text-muted">
+          By requesting, you confirm nothing in the load is on the{' '}
+          <Link
+            to="/prohibited-goods"
+            target="_blank"
+            className="font-semibold text-cobalt underline underline-offset-4"
+          >
+            list of goods you cannot send
+          </Link>
+          .
+        </p>
       </Panel>
     </div>
   )
@@ -238,8 +259,11 @@ export function TripDetailPage() {
   const from = Number(sp.get('from')) || undefined
   const to = Number(sp.get('to')) || undefined
   const kg = Number(sp.get('kg')) || undefined
+  const againId = sp.get('again') ?? ''
+  const again = useShipment(againId, Boolean(againId))
 
-  if (trip.isPending) return <ListSkeleton rows={2} />
+  // A repeat that cannot be loaded is no reason to block the booking form.
+  if (trip.isPending || (againId && again.isPending)) return <ListSkeleton rows={2} />
   if (trip.isError) return <ErrorState error={trip.error} onRetry={() => void trip.refetch()} />
   const t = trip.data
   const ps = t.stops.find((s) => s.city.id === from)?.seq ?? -1
@@ -282,8 +306,12 @@ export function TripDetailPage() {
             <LoadBar capacityKg={t.capacityKg} bookedKg={t.bookedKg} size="lg" />
           </div>
           <div className="border-t border-dust pt-4">
-            <p className="font-semibold">{t.carrier.businessName ?? t.carrier.fullName}</p>
-            <p className="text-sm text-muted">
+            <PersonLine
+              id={t.carrier.id}
+              name={t.carrier.businessName ?? t.carrier.fullName}
+              trust={t.carrier}
+            />
+            <p className="mt-0.5 text-sm text-muted">
               {t.carrier.fullName} · <span className="figures">{t.carrier.completedTrips}</span>{' '}
               trips completed · Truck {t.truckRegNo}
             </p>
@@ -293,7 +321,7 @@ export function TripDetailPage() {
       </div>
 
       {t.status === 'OPEN' && t.freeKg > 0 ? (
-        <BookingForm trip={t} from={from} to={to} kg={kg} />
+        <BookingForm trip={t} from={from} to={to} kg={kg} again={again.data} />
       ) : (
         <Panel>
           <p className="font-semibold">This truck is no longer taking bookings.</p>

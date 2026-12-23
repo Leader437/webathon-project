@@ -34,6 +34,7 @@ export type ErrorCode =
   | 'ALREADY_EXISTS'
   | 'INVALID_STATE'
   | 'CAPACITY_EXCEEDED'
+  | 'CAPACITY_BELOW_BOOKED'
   | 'OTP_INCORRECT'
   | 'OTP_LOCKED'
   | 'TOO_MANY_REQUESTS'
@@ -46,13 +47,39 @@ export interface ApiErrorBody {
   details?: Record<string, unknown>
 }
 
-export interface User {
+/** What other people can judge someone by. ratingAvg is null until the first review. */
+export interface Trust {
+  verified: boolean
+  ratingAvg: number | null
+  ratingCount: number
+}
+
+export interface User extends Trust {
   id: string
   role: Role
   fullName: string
   phone: string
+  email: string | null
   businessName: string | null
+  homeCityId: number | null
   createdAt: string
+}
+
+export interface PublicProfile extends Trust {
+  id: string
+  fullName: string
+  role: AppRole
+  businessName: string | null
+  completedCount: number
+  memberSince: string
+  homeCity: string | null
+  reviews: {
+    id: string
+    rating: number
+    comment: string | null
+    createdAt: string
+    author: string
+  }[]
 }
 
 export interface City {
@@ -70,7 +97,7 @@ export interface TripStop {
   city: City
 }
 
-export interface CarrierSummary {
+export interface CarrierSummary extends Trust {
   id: string
   fullName: string
   businessName: string | null
@@ -113,7 +140,7 @@ export interface SearchResult {
   quote: Quote
 }
 
-export interface PartySummary {
+export interface PartySummary extends Trust {
   /** null for a direct booking's customer, who has no WapsiLoad account. */
   id: string | null
   fullName: string
@@ -151,6 +178,8 @@ export interface Shipment {
     carrierPayoutPaisa: number
     fullTruckEstimatePaisa: number
     savingPaisa: number
+    /** Commission in basis points, frozen at booking (500 = 5%). */
+    commissionBps: number
   }
   shipper: PartySummary
   carrier: PartySummary
@@ -170,6 +199,11 @@ export interface Shipment {
   inTransitAt: string | null
   deliveredAt: string | null
   closedAt: string | null
+  /** The viewer's own review of the other side, once written. */
+  myReview: { rating: number; comment: string | null } | null
+  canReview: boolean
+  /** When the carrier marked the freight as received; null while unpaid. */
+  freightPaidAt: string | null
 }
 
 export interface CheckIn {
@@ -219,11 +253,35 @@ export interface ShipperDashboard {
   recentShipments: Shipment[]
 }
 
+export type NotificationKind =
+  | 'OTP_LOCKED'
+  | 'PAYMENT_VERIFIED'
+  | 'PAYMENT_REJECTED'
+  | 'BOOKING_REQUESTED'
+  | 'BOOKING_ACCEPTED'
+  | 'BOOKING_REJECTED'
+  | 'BOOKING_CANCELLED'
+  | 'BOOKING_EXPIRED'
+  | 'SHIPMENT_PICKED_UP'
+  | 'SHIPMENT_IN_TRANSIT'
+  | 'SHIPMENT_CHECK_IN'
+  | 'SHIPMENT_DELIVERED'
+  | 'FREIGHT_RECEIVED'
+  | 'TRIP_CLOSED'
+  | 'TRIP_OVERDUE'
+  | 'ROUTE_MATCH'
+  | 'REVIEW_RECEIVED'
+  | 'VERIFICATION_APPROVED'
+  | 'VERIFICATION_REJECTED'
+  | 'TICKET_ANSWERED'
+
 export interface AppNotification {
   id: string
-  kind: 'OTP_LOCKED' | 'PAYMENT_VERIFIED' | 'PAYMENT_REJECTED'
+  kind: NotificationKind
   title: string
   body: string
+  /** In-app path to open, or null for alerts created before links existed. */
+  link: string | null
   shipmentId: string | null
   read: boolean
   createdAt: string
@@ -257,4 +315,59 @@ export interface PaymentSummary {
   commissionBps: number
   payTo: { accountTitle: string | null; easypaisa: string | null; jazzcash: string | null }
   payments: CarrierPayment[]
+}
+
+export interface CityName {
+  id: number
+  name: string
+}
+
+/** A route a shipper is waiting on; they are told when a matching truck is posted. */
+export interface RouteAlert {
+  id: string
+  origin: CityName
+  destination: CityName
+  weightKg: number
+  dateFrom: string
+  dateTo: string
+  matchCount: number
+  lastMatchedAt: string | null
+  createdAt: string
+}
+
+/** Kilos waiting on one route, added up over shippers. No names. */
+export interface RouteDemand {
+  origin: CityName
+  destination: CityName
+  shippers: number
+  weightKg: number
+  dateFrom: string
+  dateTo: string
+}
+
+export type VerificationStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
+export interface VerificationState {
+  verifiedAt: string | null
+  latest: {
+    id: string
+    status: VerificationStatus
+    reviewNote: string | null
+    reviewedAt: string | null
+    createdAt: string
+  } | null
+}
+
+export type TicketCategory =
+  'DAMAGED_OR_LOST' | 'LATE_OR_NO_SHOW' | 'PAYMENT' | 'BEHAVIOUR' | 'ACCOUNT' | 'OTHER'
+
+export interface SupportTicket {
+  id: string
+  category: TicketCategory
+  message: string
+  status: 'OPEN' | 'RESOLVED'
+  reply: string | null
+  answeredAt: string | null
+  createdAt: string
+  shipment: { id: string; referenceCode: string } | null
 }

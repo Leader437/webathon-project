@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PackageSearch, Truck } from 'lucide-react'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { Button } from '@/components/ui/Button'
@@ -38,13 +38,17 @@ const roles = [
 export function RegisterPage() {
   const registerUser = useRegister()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const {
     register,
     handleSubmit,
     watch,
     setError,
     formState: { errors },
-  } = useForm<FormIn, unknown, FormOut>({ resolver: zodResolver(schema) })
+  } = useForm<FormIn, unknown, FormOut>({
+    resolver: zodResolver(schema),
+    defaultValues: { role: params.get('role') === 'carrier' ? 'CARRIER' : undefined },
+  })
   const role = watch('role')
 
   const onSubmit = handleSubmit((values) =>
@@ -129,6 +133,17 @@ export function RegisterPage() {
         <Button type="submit" size="lg" loading={registerUser.isPending}>
           Create account
         </Button>
+        <p className="text-sm text-muted">
+          By creating an account you agree to the{' '}
+          <Link to="/terms" className="font-semibold text-cobalt underline underline-offset-4">
+            terms of use
+          </Link>{' '}
+          and the{' '}
+          <Link to="/privacy" className="font-semibold text-cobalt underline underline-offset-4">
+            privacy notice
+          </Link>
+          .
+        </p>
         <p className="text-muted">
           Already registered?{' '}
           <Link to="/login" className="font-semibold text-cobalt underline underline-offset-4">

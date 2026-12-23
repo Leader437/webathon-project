@@ -53,6 +53,20 @@ export function useRegister() {
   })
 }
 
+/** Always succeeds: the API never says whether the number has an account. */
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (input: { phone: string }) => http.post<void>('/auth/forgot-password', input),
+  })
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (input: { token: string; password: string }) =>
+      http.post<void>('/auth/reset-password', input),
+  })
+}
+
 export function useLogout() {
   const qc = useQueryClient()
   return useMutation({

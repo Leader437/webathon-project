@@ -48,13 +48,21 @@ export function LoginPage() {
           error={errors.phone?.message}
           {...register('phone')}
         />
-        <TextField
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          error={errors.password?.message}
-          {...register('password')}
-        />
+        <div className="flex flex-col gap-2">
+          <TextField
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            error={errors.password?.message}
+            {...register('password')}
+          />
+          <Link
+            to="/forgot-password"
+            className="self-start text-sm font-semibold text-cobalt underline underline-offset-4"
+          >
+            Forgot your password?
+          </Link>
+        </div>
         {login.isError && (
           <p
             className="rounded-[var(--radius-control)] bg-chili-50 px-3 py-2 text-sm text-chili"

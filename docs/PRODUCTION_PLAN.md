@@ -24,6 +24,8 @@ The booking core works: post a trip, search, request, accept, deliver with a cod
 
 ## 2. What we build now
 
+_Status 2026-12-23: all built and verified locally. The CI workflow first runs when pushed._
+
 | Work | Closes | Notes |
 |---|---|---|
 | **P1 Lifecycle alerts** | G1 | Every status change tells the other side, with a link to the right screen. |

@@ -204,7 +204,13 @@ Full shapes: [API_CONTRACT.md §6](API_CONTRACT.md#6-direct-bookings-live-check-
 
 ---
 
+## 14c. Accounts, trust, route alerts and support (built)
+
+Profile editing, password change and recovery, reviews, public profiles, carrier verification, route alerts, the support desk and the freight record. Full shapes: [API_CONTRACT.md §8](API_CONTRACT.md#8-accounts-trust-route-alerts-and-support).
+
+---
+
 ## 15. Public vs authenticated summary
 
-**Public:** `GET /health`, `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `GET /cities`, `GET /tracking/:token`, `GET /tracking/:token/proof`.
+**Public:** `GET /health`, `POST /auth/register`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `GET /cities`, `GET /tracking/:token`, `GET /tracking/:token/proof`.
 **Everything else requires authentication**, with role and ownership checks as listed.

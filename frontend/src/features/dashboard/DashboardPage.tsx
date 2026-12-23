@@ -21,6 +21,8 @@ import { useMe } from '@/features/auth/api'
 import { usePaymentSummary } from '@/features/payments/api'
 import { formatMoney } from '@/lib/format'
 import { AlertsStrip } from '@/features/notifications/AlertsStrip'
+import { WatchedRoutes } from '@/features/route-alerts/WatchRoute'
+import { WaitingLoads } from '@/features/route-alerts/WaitingLoads'
 import { useCarrierDashboard, useShipperDashboard } from './api'
 
 const monthLabel = (ym: string) =>
@@ -120,6 +122,7 @@ function CarrierHome({ name }: { name: string }) {
           </ButtonLink>
         }
       />
+      <AlertsStrip />
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Hero
           className="md:col-span-2"
@@ -207,6 +210,7 @@ function CarrierHome({ name }: { name: string }) {
             </ul>
           )}
         </Card>
+        <WaitingLoads className="xl:col-span-12" />
       </div>
     </>
   )
@@ -259,6 +263,9 @@ function ShipperHome({ name }: { name: string }) {
           to="/app/shipments"
           delay={120}
         />
+      </div>
+      <div className="mb-6 empty:hidden">
+        <WatchedRoutes />
       </div>
       <Card
         title="Recent shipments"

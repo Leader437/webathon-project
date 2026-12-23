@@ -62,6 +62,4 @@ export const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase())
     .join('') || '?'
 
-/** "+923001234567" → "0300 1234567" (how people read Pakistani numbers) */
-export const phoneLocal = (e164: string) =>
-  e164.startsWith('+92') ? `0${e164.slice(3, 6)} ${e164.slice(6)}` : e164
+export { phoneLocal } from '@/lib/format'

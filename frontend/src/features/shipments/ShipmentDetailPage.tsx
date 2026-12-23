@@ -1,20 +1,31 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Copy, KeyRound, MessageCircle, Phone } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
+import { Copy, FileText, KeyRound, LifeBuoy, MessageCircle, Repeat } from 'lucide-react'
+import { Button, ButtonLink } from '@/components/ui/Button'
+import { ReasonDialog } from '@/components/ui/ReasonDialog'
 import { ErrorState, ListSkeleton, Panel, errorMessage } from '@/components/ui/States'
 import { useToast } from '@/components/ui/Toast'
+import { ContactLinks } from '@/components/domain/ContactLinks'
 import { PriceBreakdown } from '@/components/domain/PriceBreakdown'
 import { RouteLine } from '@/components/domain/RouteLine'
 import { ShipmentStatusPill } from '@/components/domain/StatusPill'
+import { PersonLine } from '@/components/domain/Trust'
 import { useMe } from '@/features/auth/api'
-import { formatKg, formatMoney, formatTripDate } from '@/lib/format'
-import { goodsCategoryLabel, shipmentStatusLabel, truckTypeShort } from '@/lib/labels'
+import { formatKg, formatMoney, formatTripDate, phoneLocal } from '@/lib/format'
+import {
+  ACTIVE_SHIPMENT,
+  goodsCategoryLabel,
+  shipmentStatusLabel,
+  truckTypeShort,
+} from '@/lib/labels'
+import { todayPk } from '@/lib/validation'
 import type { Shipment, ShipmentStatus } from '@/types/api'
 import { proofUrl, useRegenerateOtp, useShipment, useShipmentAction } from './api'
 import { CarrierShipmentActions } from './CarrierShipmentActions'
+import { FreightPanel } from './FreightPanel'
 import { LiveCheckIns } from './LiveCheckIns'
 import { LockNotice } from './LockNotice'
+import { ReviewPanel } from './ReviewPanel'
 
 const FLOW: { status: ShipmentStatus; at: (s: Shipment) => string | null }[] = [
   { status: 'REQUESTED', at: (s) => s.createdAt },
@@ -137,7 +148,7 @@ function ShareCard({ s, asCarrier = false }: { s: Shipment; asCarrier?: boolean 
           href={`https://wa.me/${s.receiverPhone.replace('+', '')}?text=${encodeURIComponent(message)}`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-control)] bg-lacquer px-3 text-sm font-semibold text-white hover:bg-[#0b5a41]"
+          className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-control)] bg-lacquer px-3 text-sm font-semibold text-white hover:bg-night-3"
         >
           <MessageCircle className="size-4" aria-hidden="true" />{' '}
           {asCarrier ? 'WhatsApp receiver' : 'Send on WhatsApp'}
@@ -165,7 +176,7 @@ export function ShipmentDetailPage() {
   const shipment = useShipment(id)
   const action = useShipmentAction()
   const toast = useToast()
-  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
 
   if (shipment.isPending) return <ListSkeleton rows={2} />
   if (shipment.isError)
@@ -173,6 +184,9 @@ export function ShipmentDetailPage() {
   const s = shipment.data
   const isShipper = me?.role === 'SHIPPER'
   const other = isShipper ? s.carrier : s.shipper
+  const otherName = other.businessName ?? other.fullName
+  const closed = ['REJECTED', 'CANCELLED', 'EXPIRED'].includes(s.status)
+  const again = `/app/search?from=${s.pickupStop.city.id}&to=${s.dropStop.city.id}&kg=${s.weightKg}&date=${todayPk()}&flex=5&again=${s.id}`
 
   return (
     <>
@@ -210,9 +224,10 @@ export function ShipmentDetailPage() {
           ) : (
             <LockNotice until={s.deliveryLockedUntil} />
           )}
+          <ReviewPanel s={s} otherName={otherName} />
           {isShipper && <ShareCard s={s} />}
           {!isShipper && s.bookedByCarrier && <ShareCard s={s} asCarrier />}
-          {!isShipper && (
+          {!isShipper && ACTIVE_SHIPMENT.includes(s.status) && (
             <Panel className="flex flex-wrap items-center justify-between gap-3">
               <p className="font-semibold">Next step</p>
               <CarrierShipmentActions shipment={s} tripStatus={s.trip.status} />
@@ -245,7 +260,7 @@ export function ShipmentDetailPage() {
               <div>
                 <dt className="text-sm text-muted">Receiver</dt>
                 <dd>
-                  {s.receiverName} · <span className="figures">{s.receiverPhone}</span>
+                  {s.receiverName} · <span className="figures">{phoneLocal(s.receiverPhone)}</span>
                 </dd>
               </div>
               <div>
@@ -285,7 +300,7 @@ export function ShipmentDetailPage() {
                   <dd>{formatMoney(s.pricing.freightPaisa)}</dd>
                 </div>
                 <div className="flex justify-between py-2">
-                  <dt className="font-sans">Platform fee (5%)</dt>
+                  <dt className="font-sans">Platform fee ({s.pricing.commissionBps / 100}%)</dt>
                   <dd>−{formatMoney(s.pricing.commissionPaisa)}</dd>
                 </div>
                 <div className="flex justify-between py-2 text-lacquer">
@@ -295,19 +310,19 @@ export function ShipmentDetailPage() {
               </dl>
             )}
           </Panel>
+          <FreightPanel s={s} isShipper={isShipper} />
           <Panel>
             <h2 className="mb-3 text-lg font-bold">
               {isShipper ? 'Carrier' : s.bookedByCarrier ? 'Your customer' : 'Shipper'}
             </h2>
-            <p className="font-semibold">{other.businessName ?? other.fullName}</p>
-            {other.businessName && <p className="text-sm text-muted">{other.fullName}</p>}
+            <PersonLine id={other.id} name={otherName} trust={other} />
+            {other.businessName && <p className="mt-0.5 text-sm text-muted">{other.fullName}</p>}
             {other.phone ? (
-              <a
-                href={`tel:${other.phone}`}
-                className="mt-3 inline-flex items-center gap-2 font-semibold text-cobalt"
-              >
-                <Phone className="size-4" aria-hidden="true" /> {other.phone}
-              </a>
+              <ContactLinks
+                className="mt-3"
+                phone={other.phone}
+                message={`Salam, about WapsiLoad shipment ${s.referenceCode} (${s.pickupStop.city.name} to ${s.dropStop.city.name}).`}
+              />
             ) : (
               <p className="mt-2 text-sm text-muted">
                 The phone number is shared once the booking is accepted.
@@ -329,40 +344,63 @@ export function ShipmentDetailPage() {
               }))}
             />
           </Panel>
-          {isShipper && ['REQUESTED', 'ACCEPTED'].includes(s.status) && (
-            <div className="flex flex-col gap-2">
-              {confirmCancel ? (
-                <>
-                  <p className="text-sm">
-                    Cancel this booking? The carrier will see it as cancelled.
-                  </p>
-                  <div className="flex gap-2">
-                    <Button variant="secondary" onClick={() => setConfirmCancel(false)}>
-                      Keep booking
-                    </Button>
-                    <Button
-                      variant="danger"
-                      loading={action.isPending}
-                      onClick={() =>
-                        action.mutate(
-                          { id: s.id, action: 'cancel' },
-                          {
-                            onSuccess: () => toast.success('Booking cancelled'),
-                            onError: (e) => toast.error(errorMessage(e)),
-                          },
-                        )
-                      }
-                    >
-                      Cancel booking
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <Button variant="danger" onClick={() => setConfirmCancel(true)}>
-                  Cancel booking
-                </Button>
-              )}
-            </div>
+          <div className="flex flex-col gap-2">
+            {s.acceptedAt && !closed && (
+              <ButtonLink variant="secondary" to={`/app/shipments/${s.id}/bilty`}>
+                <FileText className="size-4" aria-hidden="true" /> Bilty to print
+              </ButtonLink>
+            )}
+            {isShipper && (closed || s.status === 'DELIVERED') && (
+              <ButtonLink variant={closed ? 'primary' : 'secondary'} to={again}>
+                <Repeat className="size-4" aria-hidden="true" />
+                {closed ? 'Find another truck' : 'Send this again'}
+              </ButtonLink>
+            )}
+            <ButtonLink variant="ghost" to={`/app/support?shipment=${s.id}`}>
+              <LifeBuoy className="size-4" aria-hidden="true" /> Report a problem
+            </ButtonLink>
+            {isShipper && ['REQUESTED', 'ACCEPTED'].includes(s.status) && (
+              <Button
+                variant="danger"
+                onClick={() => {
+                  action.reset()
+                  setCancelling(true)
+                }}
+              >
+                Cancel booking
+              </Button>
+            )}
+          </div>
+          {cancelling && (
+            <ReasonDialog
+              title="Cancel this booking?"
+              body={
+                s.status === 'ACCEPTED'
+                  ? `${otherName} kept this space for you and is told at once.`
+                  : `${otherName} has not answered yet. The request is withdrawn.`
+              }
+              suggestions={[
+                'I found another truck',
+                'The goods are not ready',
+                'I do not need to send them now',
+              ]}
+              confirmLabel="Cancel booking"
+              keepLabel="Keep booking"
+              pending={action.isPending}
+              error={action.error}
+              onClose={() => setCancelling(false)}
+              onConfirm={(reason) =>
+                action.mutate(
+                  { id: s.id, action: 'cancel', reason },
+                  {
+                    onSuccess: () => {
+                      toast.success('Booking cancelled')
+                      setCancelling(false)
+                    },
+                  },
+                )
+              }
+            />
           )}
         </div>
       </div>

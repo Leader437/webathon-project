@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { MapPin, Phone, UserPlus } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
+import { MapPin, Pencil, Phone, Repeat, UserPlus } from 'lucide-react'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { Combobox } from '@/components/ui/Combobox'
 import { TextAreaField, TextField } from '@/components/ui/Field'
@@ -9,10 +9,17 @@ import { EmptyState, ErrorState, ListSkeleton, Panel, errorMessage } from '@/com
 import { useToast } from '@/components/ui/Toast'
 import { LoadBar } from '@/components/domain/LoadBar'
 import { ShipmentStatusPill, TripStatusPill } from '@/components/domain/StatusPill'
+import { PersonLine } from '@/components/domain/Trust'
 import { useCities } from '@/features/cities/api'
 import { cityOptions } from '@/features/cities/options'
 import { CarrierShipmentActions } from '@/features/shipments/CarrierShipmentActions'
-import { formatKg, formatMoney, formatRatePerKg, formatTripDate } from '@/lib/format'
+import {
+  formatKg,
+  formatMoney,
+  formatRatePerKg,
+  formatTripDate,
+  phoneLocal,
+} from '@/lib/format'
 import { goodsCategoryLabel, truckTypeShort } from '@/lib/labels'
 import type { Shipment, Trip } from '@/types/api'
 import { useCheckIns, useCreateCheckIn, useTrip, useTripAction, useTripShipments } from './api'
@@ -22,17 +29,18 @@ function ShipmentCard({ s, trip }: { s: Shipment; trip: Trip }) {
     <li className="flex flex-col gap-3 rounded-[var(--radius-panel)] border border-dust bg-sheet p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-semibold">
-            {s.shipper.businessName ?? s.shipper.fullName}
-            <span className="ml-2 text-sm font-normal text-muted">
-              {s.shipper.businessName ? s.shipper.fullName : ''}
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <PersonLine
+              id={s.shipper.id}
+              name={s.shipper.businessName ?? s.shipper.fullName}
+              trust={s.shipper}
+            />
             {s.bookedByCarrier && (
-              <span className="ml-2 rounded-full bg-marigold-50 px-2 py-0.5 text-xs font-semibold text-ink">
+              <span className="rounded-full bg-marigold-50 px-2 py-0.5 text-xs font-semibold text-ink">
                 Your customer
               </span>
             )}
-          </p>
+          </div>
           <p className="figures text-sm text-muted">
             {s.referenceCode} · {s.pickupStop.city.name} to {s.dropStop.city.name}
           </p>
@@ -46,7 +54,8 @@ function ShipmentCard({ s, trip }: { s: Shipment; trip: Trip }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="figures text-sm">
           You earn <span className="text-lacquer">{formatMoney(s.pricing.carrierPayoutPaisa)}</span>
-          <span className="text-muted"> (after 5% fee)</span>
+          <span className="text-muted"> (after {s.pricing.commissionBps / 100}% fee)</span>
+          {s.freightPaidAt && <span className="text-lacquer"> · freight received</span>}
         </p>
         <CarrierShipmentActions shipment={s} tripStatus={trip.status} />
       </div>
@@ -56,7 +65,7 @@ function ShipmentCard({ s, trip }: { s: Shipment; trip: Trip }) {
             href={`tel:${s.shipper.phone}`}
             className="inline-flex items-center gap-1 font-semibold text-cobalt"
           >
-            <Phone className="size-4" aria-hidden="true" /> {s.shipper.phone}
+            <Phone className="size-4" aria-hidden="true" /> {phoneLocal(s.shipper.phone)}
           </a>
           <span>Pickup: {s.pickupAddress}</span>
           <Link
@@ -215,6 +224,9 @@ export function ManageTripPage() {
                   Book space for a customer
                 </Link>
               )}
+              <ButtonLink variant="secondary" to={`/app/my-trips/${t.id}/edit`}>
+                <Pencil className="size-4" aria-hidden="true" /> Edit trip
+              </ButtonLink>
               <Button variant="danger" onClick={() => setCancelOpen(true)}>
                 Cancel trip
               </Button>
@@ -228,6 +240,11 @@ export function ManageTripPage() {
             >
               Complete trip
             </Button>
+          )}
+          {(t.status === 'COMPLETED' || t.status === 'CANCELLED') && (
+            <ButtonLink to={`/app/my-trips/new?copy=${t.id}`}>
+              <Repeat className="size-4" aria-hidden="true" /> Post this trip again
+            </ButtonLink>
           )}
         </div>
         {t.status === 'OPEN' && (

@@ -189,7 +189,7 @@ export class RouteAlertsService {
             kind: 'ROUTE_MATCH' as const,
             title: `Truck found: ${a.origin.name} to ${a.destination.name}`,
             body: `A truck with room for your ${new Intl.NumberFormat('en-PK').format(a.weightKg)} kg leaves on ${date}. Request space before it fills up.`,
-            link: `/app/search?originCityId=${a.originCityId}&destinationCityId=${a.destinationCityId}&date=${date}&weightKg=${a.weightKg}`,
+            link: `/app/search?from=${a.originCityId}&to=${a.destinationCityId}&date=${date}&kg=${a.weightKg}`,
           })),
           tx,
         );

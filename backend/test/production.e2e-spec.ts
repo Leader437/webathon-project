@@ -440,11 +440,18 @@ describe('Production features (e2e)', () => {
 
       const [n] = await alerts(waiting);
       expect(n.kind).toBe('ROUTE_MATCH');
-      // The link opens a search that really finds the truck.
-      const q = Object.fromEntries(new URL(n.link!, 'http://x').searchParams);
+      // The link opens the search page with these parameters; the page turns
+      // them into this API call, which must really find the truck.
+      const link = new URL(n.link!, 'http://x');
+      expect(link.pathname).toBe('/app/search');
       const found = await waiting.agent
         .get('/api/search/trips')
-        .query(q)
+        .query({
+          originCityId: link.searchParams.get('from'),
+          destinationCityId: link.searchParams.get('to'),
+          date: link.searchParams.get('date'),
+          weightKg: link.searchParams.get('kg'),
+        })
         .expect(200);
       expect((found.body as unknown[]).length).toBeGreaterThan(0);
       for (const m of [wrongWay, tooHeavy, tooLate])

@@ -76,7 +76,7 @@ export function TextField({
           ref={ref}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`${control} ${borderFor(error)} min-h-11 ${prefix ? 'pl-12' : ''} ${suffix ? 'pr-12' : ''}`}
+          className={`${control} ${borderFor(error)} min-h-11 read-only:bg-limewash/60 ${prefix ? 'pl-12' : ''} ${suffix ? 'pr-12' : ''}`}
           {...rest}
         />
         {suffix && (

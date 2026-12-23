@@ -7,8 +7,10 @@ import type {
   AppNotification,
   Quote,
   Role,
+  RouteAlert,
   Shipment,
   ShipmentStatus,
+  SupportTicket,
   Trip,
   TripStop,
   TruckType,
@@ -34,8 +36,18 @@ const PAYLOAD: Record<TruckType, number> = {
 }
 const TYPES = Object.keys(PAYLOAD) as TruckType[]
 
-interface DbUser extends User {
+/** Ratings are worked out from `db.reviews`, never stored. */
+interface DbUser extends Omit<User, 'ratingAvg' | 'ratingCount'> {
   password: string
+}
+interface DbReview {
+  id: string
+  shipmentId: string
+  authorId: string
+  subjectId: string
+  rating: number
+  comment: string | null
+  createdAt: string
 }
 interface DbTrip extends Omit<Trip, 'pendingKg' | 'freeKg' | 'carrier'> {
   carrierId: string
@@ -50,6 +62,8 @@ interface DbShipment extends Omit<
   | 'bookedByCarrier'
   | 'deliveryLockedUntil'
   | 'lastCheckIn'
+  | 'myReview'
+  | 'canReview'
 > {
   tripId: string
   /** null = direct booking by the carrier for `party`. */
@@ -80,6 +94,9 @@ const db = {
   shipments: [] as DbShipment[],
   checkIns: new Map<string, CheckIn[]>(),
   notifications: [] as (AppNotification & { userId: string })[],
+  reviews: [] as DbReview[],
+  routeAlerts: [] as (RouteAlert & { userId: string })[],
+  tickets: [] as (SupportTicket & { userId: string })[],
   session: null as string | null,
 }
 
@@ -91,6 +108,9 @@ function seed() {
     phone: '+923001112222',
     businessName: 'Imran Goods Transport',
     createdAt: now(),
+    email: null,
+    homeCityId: null,
+    verified: false,
     password: 'demo1234',
   }
   const shipper: DbUser = {
@@ -100,6 +120,9 @@ function seed() {
     phone: '+923003334444',
     businessName: 'Malik Textiles',
     createdAt: now(),
+    email: null,
+    homeCityId: null,
+    verified: false,
     password: 'demo1234',
   }
   db.users.push(carrier, shipper)
@@ -147,7 +170,20 @@ const me = () => {
     db.session = db.users.find((u) => u.phone === store.getItem(SESSION_KEY))?.id ?? null
   return db.users.find((u) => u.id === db.session) ?? null
 }
+const trustOf = (u: DbUser) => {
+  const got = db.reviews.filter((x) => x.subjectId === u.id)
+  return {
+    verified: u.verified,
+    ratingAvg: got.length ? got.reduce((a, x) => a + x.rating, 0) / got.length : null,
+    ratingCount: got.length,
+  }
+}
+const NO_TRUST = { verified: false, ratingAvg: null, ratingCount: 0 }
+const nameOf = (u: DbUser) => u.businessName ?? u.fullName
 const publicUser = (u: DbUser): User => ({
+  ...trustOf(u),
+  email: u.email,
+  homeCityId: u.homeCityId,
   id: u.id,
   role: u.role,
   fullName: u.fullName,
@@ -220,6 +256,7 @@ function toTrip(t: DbTrip, viewer: DbUser | null): Trip {
       id: carrier.id,
       fullName: carrier.fullName,
       businessName: carrier.businessName,
+      ...trustOf(carrier),
       completedTrips:
         db.trips.filter((x) => x.carrierId === carrier.id && x.status === 'COMPLETED').length + 14,
     },
@@ -234,6 +271,7 @@ function toShipment(s: DbShipment, viewer: DbUser | null): Shipment {
   const isShipper = s.shipperId !== null && viewer?.id === s.shipperId
   const isCarrier = viewer?.id === trip.carrierId
   const live = ['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT'].includes(s.status)
+  const mine = db.reviews.find((x) => x.shipmentId === s.id && x.authorId === viewer?.id)
   const last = live ? db.checkIns.get(trip.id)?.[0] : undefined
   const stop = (id: string) => trip.stops.find((x) => x.id === id) as TripStop
   const {
@@ -268,20 +306,25 @@ function toShipment(s: DbShipment, viewer: DbUser | null): Shipment {
           id: shipper.id,
           fullName: shipper.fullName,
           businessName: shipper.businessName,
+          ...trustOf(shipper),
           phone: revealed ? shipper.phone : null,
         }
       : {
           id: null,
           fullName: party?.name ?? 'Customer',
           businessName: null,
+          ...NO_TRUST,
           phone: isCarrier ? (party?.phone ?? null) : null,
         },
     carrier: {
       id: carrier.id,
       fullName: carrier.fullName,
       businessName: carrier.businessName,
+      ...trustOf(carrier),
       phone: revealed ? carrier.phone : null,
     },
+    myReview: mine ? { rating: mine.rating, comment: mine.comment } : null,
+    canReview: s.status === 'DELIVERED' && s.shipperId !== null && !mine,
   }
 }
 
@@ -322,7 +365,9 @@ function makeShipment(
       carrierPayoutPaisa: q.freightPaisa - commission,
       fullTruckEstimatePaisa: q.fullTruckEstimatePaisa,
       savingPaisa: q.savingPaisa,
+      commissionBps: 500,
     },
+    freightPaidAt: null,
     otpCode: null,
     trackingToken: null,
     hasDeliveryProof: false,
@@ -398,6 +443,9 @@ export const handlers = [
       phone: body.phone,
       businessName: body.businessName ?? null,
       createdAt: now(),
+      email: null,
+      homeCityId: null,
+      verified: false,
       password: body.password,
     }
     db.users.push(user)
@@ -413,6 +461,123 @@ export const handlers = [
     return u
       ? HttpResponse.json({ user: publicUser(u) })
       : err(401, 'UNAUTHENTICATED', 'Log in to continue.')
+  }),
+
+  rest.post(`${API}/auth/forgot-password`, () => new HttpResponse(null, { status: 204 })),
+  rest.post(`${API}/auth/reset-password`, () =>
+    err(400, 'VALIDATION_FAILED', 'This link has expired or was already used. Ask for a new one.', {
+      fields: { token: ['is invalid or expired'] },
+    }),
+  ),
+  rest.patch(`${API}/users/me`, async ({ request }) => {
+    const u = me()
+    if (!u) return err(401, 'UNAUTHENTICATED', 'Log in to continue.')
+    Object.assign(u, await request.json())
+    return HttpResponse.json({ user: publicUser(u) })
+  }),
+  rest.patch(`${API}/users/me/password`, async ({ request }) => {
+    const u = me()
+    const b = (await request.json()) as { currentPassword: string; newPassword: string }
+    if (!u || u.password !== b.currentPassword)
+      return err(401, 'INVALID_CREDENTIALS', 'Current password is incorrect.')
+    u.password = b.newPassword
+    return new HttpResponse(null, { status: 204 })
+  }),
+  rest.get(`${API}/users/:id/profile`, ({ params }) => {
+    const u = db.users.find((x) => x.id === params.id)
+    if (!u) return err(404, 'NOT_FOUND', 'User not found.')
+    return HttpResponse.json({
+      id: u.id,
+      fullName: u.fullName,
+      role: u.role,
+      businessName: u.businessName,
+      completedCount: 0,
+      memberSince: u.createdAt,
+      homeCity: u.homeCityId ? city(u.homeCityId).name : null,
+      ...trustOf(u),
+      reviews: db.reviews
+        .filter((x) => x.subjectId === u.id)
+        .map((x) => ({
+          id: x.id,
+          rating: x.rating,
+          comment: x.comment,
+          createdAt: x.createdAt,
+          author: nameOf(db.users.find((a) => a.id === x.authorId)!),
+        })),
+    })
+  }),
+  // Papers are not stored in mock mode, so a carrier simply stays unverified.
+  rest.get(`${API}/verification`, () => HttpResponse.json({ verifiedAt: null, latest: null })),
+
+  rest.get(`${API}/route-alerts`, () =>
+    HttpResponse.json(
+      db.routeAlerts.filter((a) => a.userId === me()?.id).map(({ userId: _u, ...a }) => a),
+    ),
+  ),
+  rest.get(`${API}/route-alerts/demand`, () =>
+    HttpResponse.json(
+      db.routeAlerts.map((a) => ({
+        origin: a.origin,
+        destination: a.destination,
+        shippers: 1,
+        weightKg: a.weightKg,
+        dateFrom: a.dateFrom,
+        dateTo: a.dateTo,
+      })),
+    ),
+  ),
+  rest.post(`${API}/route-alerts`, async ({ request }) => {
+    const b = (await request.json()) as {
+      originCityId: number
+      destinationCityId: number
+      weightKg: number
+      dateFrom: string
+      dateTo: string
+    }
+    const name = (id: number) => ({ id, name: city(id).name })
+    const alert: RouteAlert = {
+      id: uid(),
+      origin: name(b.originCityId),
+      destination: name(b.destinationCityId),
+      weightKg: b.weightKg,
+      dateFrom: b.dateFrom,
+      dateTo: b.dateTo,
+      matchCount: 0,
+      lastMatchedAt: null,
+      createdAt: now(),
+    }
+    db.routeAlerts.push({ ...alert, userId: me()!.id })
+    return HttpResponse.json(alert, { status: 201 })
+  }),
+  rest.delete(`${API}/route-alerts/:id`, ({ params }) => {
+    db.routeAlerts = db.routeAlerts.filter((a) => a.id !== params.id)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  rest.get(`${API}/support/tickets`, () =>
+    HttpResponse.json(
+      db.tickets.filter((t) => t.userId === me()?.id).map(({ userId: _u, ...t }) => t),
+    ),
+  ),
+  rest.post(`${API}/support/tickets`, async ({ request }) => {
+    const b = (await request.json()) as {
+      category: SupportTicket['category']
+      message: string
+      shipmentId?: string
+    }
+    const s = db.shipments.find((x) => x.id === b.shipmentId)
+    const ticket: SupportTicket = {
+      id: uid(),
+      category: b.category,
+      message: b.message,
+      status: 'OPEN',
+      reply: null,
+      answeredAt: null,
+      createdAt: now(),
+      shipment: s ? { id: s.id, referenceCode: s.referenceCode } : null,
+    }
+    db.tickets.unshift({ ...ticket, userId: me()!.id })
+    return HttpResponse.json(ticket, { status: 201 })
   }),
 
   rest.get(`${API}/pricing/suggest-rate`, ({ request }) => {
@@ -489,6 +654,23 @@ export const handlers = [
     return t
       ? HttpResponse.json(toTrip(t, me()))
       : err(404, 'NOT_FOUND', 'This trip does not exist.')
+  }),
+  rest.patch(`${API}/trips/:id`, async ({ params, request }) => {
+    const t = db.trips.find((x) => x.id === params.id)
+    if (!t) return err(404, 'NOT_FOUND', 'This trip does not exist.')
+    if (t.status !== 'OPEN') return err(409, 'INVALID_STATE', 'Only an open trip can be edited.')
+    const { stopCityIds, ...rest } = (await request.json()) as Partial<DbTrip> & {
+      stopCityIds?: number[]
+    }
+    if (rest.capacityKg !== undefined && rest.capacityKg < t.bookedKg)
+      return err(
+        409,
+        'CAPACITY_BELOW_BOOKED',
+        `Capacity cannot be below the ${t.bookedKg} kg already booked.`,
+      )
+    Object.assign(t, rest)
+    if (stopCityIds) t.stops = stopCityIds.map((c, i) => ({ id: uid(), seq: i, city: city(c) }))
+    return HttpResponse.json(toTrip(t, me()))
   }),
   rest.post(`${API}/trips/:id/:action`, async ({ params, request }) => {
     await delay()
@@ -740,6 +922,7 @@ export const handlers = [
             title: `5 wrong delivery codes on ${s.referenceCode}`,
             body: 'The driver entered a wrong delivery code 5 times. Delivery is locked for 30 minutes. Check that your receiver has the right code, or issue a new one.',
             shipmentId: s.id,
+            link: `/app/shipments/${s.id}`,
             read: false,
             createdAt: now(),
           })
@@ -770,7 +953,12 @@ export const handlers = [
     if (!s) return err(404, 'NOT_FOUND', 'This shipment does not exist.')
     const t = db.trips.find((x) => x.id === s.tripId)!
     const body = request.headers.get('content-type')?.includes('json')
-      ? ((await request.json()) as { reason?: string })
+      ? ((await request.json()) as {
+          reason?: string
+          received?: boolean
+          rating?: number
+          comment?: string
+        })
       : {}
     const bad = () =>
       err(
@@ -800,6 +988,10 @@ export const handlers = [
         break
       case 'cancel':
         if (!['REQUESTED', 'ACCEPTED'].includes(s.status)) return bad()
+        if (t.carrierId === me()?.id && !body.reason)
+          return err(400, 'VALIDATION_FAILED', 'Tell the shipper why.', {
+            fields: { reason: ['is required'] },
+          })
         if (s.status === 'ACCEPTED') t.bookedKg -= s.weightKg
         transition(s, 'CANCELLED', body.reason)
         break
@@ -811,6 +1003,26 @@ export const handlers = [
         if (s.status !== 'PICKED_UP') return bad()
         transition(s, 'IN_TRANSIT')
         break
+      case 'freight-received':
+        if (!['ACCEPTED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED'].includes(s.status)) return bad()
+        s.freightPaidAt = body.received ? now() : null
+        break
+      case 'review': {
+        const author = me()!
+        if (s.status !== 'DELIVERED' || !s.shipperId) return bad()
+        if (db.reviews.some((x) => x.shipmentId === s.id && x.authorId === author.id))
+          return err(409, 'ALREADY_EXISTS', 'You already reviewed this delivery.')
+        const review = { rating: body.rating!, comment: body.comment ?? null }
+        db.reviews.push({
+          id: uid(),
+          shipmentId: s.id,
+          authorId: author.id,
+          subjectId: author.id === s.shipperId ? t.carrierId : s.shipperId,
+          createdAt: now(),
+          ...review,
+        })
+        return HttpResponse.json(review, { status: 201 })
+      }
       default:
         return err(404, 'NOT_FOUND', 'Unknown action.')
     }
@@ -911,6 +1123,17 @@ export function resetMockDb() {
   db.trips.length = 0
   db.shipments.length = 0
   db.checkIns.clear()
+  db.notifications.length = 0
+  db.reviews.length = 0
+  db.routeAlerts = []
+  db.tickets.length = 0
   setSession(null)
   seed()
+}
+
+/** Test shortcut: jsdom's FormData cannot be sent through Node's fetch, so the photo step is skipped. */
+export function deliverForTest(shipmentId: string) {
+  const s = db.shipments.find((x) => x.id === shipmentId)!
+  transition(s, 'PICKED_UP')
+  transition(s, 'DELIVERED')
 }

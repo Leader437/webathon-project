@@ -25,11 +25,12 @@ export function useMyTrips(status?: string) {
   })
 }
 
-export function useTrip(id: string, options: { live?: boolean } = {}) {
+export function useTrip(id: string, options: { live?: boolean; enabled?: boolean } = {}) {
   return useQuery({
     queryKey: qk.trip(id),
     queryFn: () => http.get<Trip>(`/trips/${id}`),
     refetchInterval: options.live ? LIVE : false,
+    enabled: options.enabled ?? true,
   })
 }
 
@@ -77,6 +78,25 @@ export function useCreateTrip() {
   const invalidate = useInvalidateAll()
   return useMutation({
     mutationFn: (input: CreateTripInput) => http.post<Trip>('/trips', input),
+    onSuccess: invalidate,
+  })
+}
+
+/** null clears driver and notes; leave a field out to keep it. */
+export interface UpdateTripInput {
+  capacityKg?: number
+  ratePerKgPaisa?: number
+  departureDate?: string
+  stopCityIds?: number[]
+  driverName?: string | null
+  driverPhone?: string | null
+  notes?: string | null
+}
+
+export function useUpdateTrip(id: string) {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: (input: UpdateTripInput) => http.patch<Trip>(`/trips/${id}`, input),
     onSuccess: invalidate,
   })
 }

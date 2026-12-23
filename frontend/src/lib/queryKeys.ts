@@ -18,4 +18,9 @@ export const qk = {
   dashboard: ['dashboard'] as const,
   notifications: ['notifications'] as const,
   payments: ['payments'] as const,
+  profile: (id: string) => ['people', id] as const,
+  routeAlerts: ['route-alerts'] as const,
+  routeDemand: ['route-alerts', 'demand'] as const,
+  verification: ['verification'] as const,
+  tickets: ['tickets'] as const,
 }

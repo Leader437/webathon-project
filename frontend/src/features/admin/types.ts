@@ -1,5 +1,13 @@
 // Mirrors docs/API_CONTRACT.md §5 (admin panel). Change the contract first, then this file.
-import type { GoodsCategory, Role, ShipmentStatus, TripStatus, TruckType } from '@/types/api'
+import type {
+  GoodsCategory,
+  Role,
+  ShipmentStatus,
+  SupportTicket,
+  TripStatus,
+  TruckType,
+  VerificationStatus,
+} from '@/types/api'
 
 export interface Page<T> {
   items: T[]
@@ -29,6 +37,10 @@ export type AdminActionType =
   | 'SHIPMENT_OTP_RESET'
   | 'PAYMENT_VERIFIED'
   | 'PAYMENT_REJECTED'
+  | 'CARRIER_VERIFIED'
+  | 'VERIFICATION_REJECTED'
+  | 'TICKET_RESOLVED'
+  | 'PASSWORD_RESET_ISSUED'
 
 export type AdminTargetType = 'USER' | 'TRIP' | 'SHIPMENT' | 'PAYMENT'
 
@@ -52,6 +64,7 @@ export interface AdminUser {
   businessName: string | null
   homeCity: CityRef | null
   isActive: boolean
+  verified: boolean
   createdAt: string
   tripsCount: number
   shipmentsCount: number
@@ -204,6 +217,9 @@ export interface AdminOverview {
     staleRequests: number
     overdueTrips: number
     pendingPayments: number
+    pendingVerifications: number
+    openTickets: number
+    passwordResets: number
   }
   recentActions: AdminAction[]
 }
@@ -244,3 +260,42 @@ export type PaymentsPage = Page<AdminPayment> & { pendingCount: number }
 export type DuesPage = Page<CarrierDue> & {
   totals: { owedPaisa: number; paidPaisa: number; pendingPaisa: number; outstandingPaisa: number }
 }
+
+export interface AdminVerification {
+  id: string
+  status: VerificationStatus
+  reviewNote: string | null
+  reviewedAt: string | null
+  createdAt: string
+  /** false once rejected: the photos are deleted then. */
+  hasPapers: boolean
+  carrier: Party
+  reviewedBy: { id: string; fullName: string } | null
+}
+
+export interface AdminTicket extends SupportTicket {
+  user: Party & { role: Role }
+  answeredBy: { id: string; fullName: string } | null
+}
+
+export interface AdminPasswordReset {
+  id: string
+  status: 'WAITING' | 'SENT' | 'EXPIRED' | 'USED'
+  createdAt: string
+  issuedAt: string | null
+  expiresAt: string | null
+  usedAt: string | null
+  issuedBy: { id: string; fullName: string } | null
+  user: Party & { role: Role }
+}
+
+/** Shown once: the API keeps only a hash of the link. */
+export interface IssuedReset {
+  phone: string
+  link: string
+  expiresAt: string
+}
+
+export type VerificationsPageData = Page<AdminVerification> & { pendingCount: number }
+export type TicketsPageData = Page<AdminTicket> & { openCount: number }
+export type PasswordResetsPageData = Page<AdminPasswordReset> & { waitingCount: number }

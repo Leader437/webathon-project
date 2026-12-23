@@ -61,10 +61,11 @@ export function useMyShipments() {
   })
 }
 
-export function useShipment(id: string) {
+export function useShipment(id: string, enabled = true) {
   return useQuery({
     queryKey: qk.shipment(id),
     queryFn: () => http.get<Shipment>(`/shipments/${id}`),
+    enabled,
     refetchInterval: LIVE,
   })
 }
@@ -77,6 +78,7 @@ function useInvalidateAll() {
       qc.invalidateQueries({ queryKey: qk.shipments }),
       qc.invalidateQueries({ queryKey: qk.dashboard }),
       qc.invalidateQueries({ queryKey: ['search'] }),
+      qc.invalidateQueries({ queryKey: ['people'] }),
     ])
 }
 
@@ -98,6 +100,25 @@ export function useShipmentAction() {
         `/shipments/${id}/${action}`,
         action === 'reject' || action === 'cancel' ? { reason } : undefined,
       ),
+    onSuccess: invalidate,
+  })
+}
+
+/** Carrier: note that the shipper has paid the freight, or undo it. */
+export function useFreightReceived() {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: ({ id, received }: { id: string; received: boolean }) =>
+      http.post<Shipment>(`/shipments/${id}/freight-received`, { received }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useReview() {
+  const invalidate = useInvalidateAll()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; rating: number; comment?: string }) =>
+      http.post<{ rating: number; comment: string | null }>(`/shipments/${id}/review`, body),
     onSuccess: invalidate,
   })
 }
