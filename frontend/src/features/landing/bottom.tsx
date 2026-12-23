@@ -36,8 +36,8 @@ function FlowNode({
       transition={{ duration: 0.7, delay, ease: EASE }}
       className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3"
     >
-      <p className="text-[14px] font-semibold text-[#EFE8DA]">{label}</p>
-      <p className="text-[12px] text-[#E3DAC9]/55">{meta}</p>
+      <p className="text-[14px] font-semibold text-night-ink">{label}</p>
+      <p className="text-[12px] text-night-ink-2/55">{meta}</p>
     </motion.div>
   )
 }
@@ -55,7 +55,7 @@ export function MatchFlowSection() {
             </h2>
           </div>
           <Reveal delay={0.06} className="lg:col-span-5">
-            <p className="text-[15px] leading-relaxed text-[#5A6660]">
+            <p className="text-[15px] leading-relaxed text-muted">
               A load matches a truck only when both of its cities are on the truck’s route, in
               order, and the truck has the free kilos. Everything else is filtered out.
             </p>
@@ -74,7 +74,7 @@ export function MatchFlowSection() {
               aria-hidden="true"
             >
               <div className="flex flex-col gap-3">
-                <p className="mk-eyebrow text-[#E5C690]">Loads</p>
+                <p className="mk-eyebrow text-marigold">Loads</p>
                 {loads.map((l, i) => (
                   <FlowNode key={l.label} {...l} side="left" delay={i * 0.1} />
                 ))}
@@ -90,26 +90,26 @@ export function MatchFlowSection() {
                       <path
                         d={`M 0 ${y} C 50 ${y}, 50 100, 80 100`}
                         fill="none"
-                        stroke="rgba(227,218,201,0.15)"
+                        stroke="color-mix(in srgb, var(--color-night-ink-2) 15%, transparent)"
                         strokeWidth="2"
                       />
                       <path
                         d={`M 0 ${y} C 50 ${y}, 50 100, 80 100`}
                         fill="none"
-                        stroke="#E5C690"
+                        stroke="var(--color-marigold)"
                         strokeWidth="2.5"
                         className="mk-flow-dash"
                       />
                       <path
                         d={`M 80 100 C 110 100, 110 ${y}, 160 ${y}`}
                         fill="none"
-                        stroke="rgba(227,218,201,0.15)"
+                        stroke="color-mix(in srgb, var(--color-night-ink-2) 15%, transparent)"
                         strokeWidth="2"
                       />
                       <path
                         d={`M 80 100 C 110 100, 110 ${y}, 160 ${y}`}
                         fill="none"
-                        stroke="#6FA08C"
+                        stroke="var(--color-teal)"
                         strokeWidth="2.5"
                         className="mk-flow-dash"
                       />
@@ -121,15 +121,15 @@ export function MatchFlowSection() {
                   whileInView={{ scale: 1, opacity: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.7, delay: 0.3, ease: EASE }}
-                  className="relative flex w-40 flex-col items-center gap-2 rounded-3xl border border-[#E5C690]/40 bg-[#1C3D36] px-4 py-5 text-center shadow-[0_0_60px_-10px_rgba(229,198,144,0.5)]"
+                  className="relative flex w-40 flex-col items-center gap-2 rounded-3xl border border-marigold/40 bg-night-2 px-4 py-5 text-center shadow-[0_0_60px_-10px_color-mix(in_srgb,var(--color-marigold)_50%,transparent)]"
                 >
                   <BrandMark className="size-9" />
                   <p className="text-[13px] font-bold text-white">WapsiLoad</p>
-                  <p className="text-[11px] text-[#E3DAC9]/60">Route order + free kg</p>
+                  <p className="text-[11px] text-night-ink-2/60">Route order + free kg</p>
                 </motion.div>
               </div>
               <div className="flex flex-col gap-3">
-                <p className="mk-eyebrow text-[#6FA08C] md:text-right">Return trucks</p>
+                <p className="mk-eyebrow text-teal md:text-right">Return trucks</p>
                 {trucks.map((t, i) => (
                   <FlowNode key={t.label} {...t} side="right" delay={0.2 + i * 0.1} />
                 ))}
@@ -176,7 +176,7 @@ export function HowItWorksSection() {
       data-nav-tone="night"
     >
       <div
-        className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(229,198,144,0.4),transparent_70%)]"
+        className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-ember)_40%,transparent),transparent_70%)]"
         aria-hidden="true"
       />
       <div className="relative mx-auto max-w-7xl">
@@ -185,14 +185,14 @@ export function HowItWorksSection() {
             <Reveal>
               <Eyebrow index="06" label="How it works" tone="dark" />
             </Reveal>
-            <h2 className="mk-h2 mt-6 text-[#F5F0E6]">
-              <TextRevealScroll accentClassName="text-[#E5C690]">
+            <h2 className="mk-h2 mt-6 text-night-ink">
+              <TextRevealScroll accentClassName="text-marigold">
                 From empty kilos to a closed job <Accent>in four steps.</Accent>
               </TextRevealScroll>
             </h2>
           </div>
           <Reveal className="lg:col-span-5" delay={0.1}>
-            <p className="mk-lede text-[#E3DAC9]/65">
+            <p className="mk-lede text-night-ink-2/65">
               No broker in the middle. The carrier and the shipper deal directly, and the app keeps
               the record.
             </p>
@@ -206,7 +206,7 @@ export function HowItWorksSection() {
           />
           <motion.div
             style={{ scaleX: line }}
-            className="absolute top-6 right-0 left-0 hidden h-px origin-left bg-gradient-to-r from-[#183630] via-[#A8C3B5] to-[#E5C690] lg:block"
+            className="absolute top-6 right-0 left-0 hidden h-px origin-left bg-gradient-to-r from-night via-sky to-marigold lg:block"
             aria-hidden="true"
           />
           <ol className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
@@ -221,14 +221,14 @@ export function HowItWorksSection() {
                   transition={{ duration: 0.8, delay: i * 0.12, ease: EASE }}
                   className="relative"
                 >
-                  <div className="relative z-10 flex size-12 items-center justify-center rounded-2xl border border-white/15 bg-[#234A41] text-[#E5C690] shadow-[0_0_0_6px_#183630]">
+                  <div className="relative z-10 flex size-12 items-center justify-center rounded-2xl border border-white/15 bg-night-3 text-marigold shadow-[0_0_0_6px_var(--color-night)]">
                     <Icon className="size-5" />
                   </div>
-                  <p className="mk-eyebrow mt-7 text-[#E5C690]">Step 0{i + 1}</p>
-                  <h3 className="mt-2 text-[20px] font-bold tracking-tight text-[#F5F0E6]">
+                  <p className="mk-eyebrow mt-7 text-marigold">Step 0{i + 1}</p>
+                  <h3 className="mt-2 text-[20px] font-bold tracking-tight text-night-ink">
                     {s.title}
                   </h3>
-                  <p className="mt-2 max-w-xs text-[14px] leading-relaxed text-[#E3DAC9]/60">
+                  <p className="mt-2 max-w-xs text-[14px] leading-relaxed text-night-ink-2/60">
                     {s.desc}
                   </p>
                 </motion.li>
@@ -306,7 +306,7 @@ export function PricingSection() {
             </TextRevealScroll>
           </h2>
           <Reveal delay={0.1}>
-            <p className="mk-lede mt-5 text-[#5A6660]">
+            <p className="mk-lede mt-5 text-muted">
               Shippers pay the carrier for their weight. WapsiLoad’s fee comes out of the carrier’s
               payout on delivered loads.
             </p>
@@ -323,7 +323,7 @@ export function PricingSection() {
               transition={{ duration: 0.8, delay: i * 0.1, ease: EASE }}
               className={
                 p.featured
-                  ? 'mk-night relative flex flex-col overflow-hidden rounded-[28px] p-8 shadow-[0_40px_80px_-40px_rgba(24,54,48,0.8)] lg:-my-4 lg:py-12'
+                  ? 'mk-night relative flex flex-col overflow-hidden rounded-[28px] p-8 shadow-[0_40px_80px_-40px_color-mix(in_srgb,var(--color-night)_80%,transparent)] lg:-my-4 lg:py-12'
                   : 'mk-card flex flex-col p-8'
               }
             >
@@ -331,7 +331,7 @@ export function PricingSection() {
                 <>
                   <div className="mk-grid-night absolute inset-0 opacity-70" aria-hidden="true" />
                   <div
-                    className="absolute -top-24 -right-24 size-72 rounded-full bg-[radial-gradient(circle,rgba(229,198,144,0.3),transparent_70%)]"
+                    className="absolute -top-24 -right-24 size-72 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-ember)_30%,transparent),transparent_70%)]"
                     aria-hidden="true"
                   />
                 </>
@@ -339,35 +339,35 @@ export function PricingSection() {
               <div className="relative flex flex-1 flex-col">
                 <div className="flex items-center justify-between">
                   <h3
-                    className={`text-[22px] font-bold tracking-tight ${p.featured ? 'text-[#F5F0E6]' : 'text-[#10261F]'}`}
+                    className={`text-[22px] font-bold tracking-tight ${p.featured ? 'text-night-ink' : 'text-ink'}`}
                   >
                     {p.name}
                   </h3>
                   {p.featured && (
-                    <span className="rounded-full bg-[#E5C690] px-3 py-1 text-[11px] font-bold text-[#183630]">
+                    <span className="rounded-full bg-marigold px-3 py-1 text-[11px] font-bold text-lacquer">
                       Earn on the way back
                     </span>
                   )}
                 </div>
                 <p
-                  className={`mt-2 text-[14px] ${p.featured ? 'text-[#E3DAC9]/65' : 'text-[#5A6660]'}`}
+                  className={`mt-2 text-[14px] ${p.featured ? 'text-night-ink-2/65' : 'text-muted'}`}
                 >
                   {p.blurb}
                 </p>
                 <div className="mt-8 flex items-baseline gap-2">
                   <span
-                    className={`figures text-6xl ${p.featured ? 'text-[#F5F0E6]' : 'text-[#10261F]'}`}
+                    className={`figures text-6xl ${p.featured ? 'text-night-ink' : 'text-ink'}`}
                   >
                     {p.price}
                   </span>
                   <span
-                    className={`text-[14px] ${p.featured ? 'text-[#E3DAC9]/60' : 'text-[#5A6660]'}`}
+                    className={`text-[14px] ${p.featured ? 'text-night-ink-2/60' : 'text-muted'}`}
                   >
                     {p.unit}
                   </span>
                 </div>
                 <p
-                  className={`mt-6 rounded-2xl px-4 py-3 text-[13px] font-semibold ${p.featured ? 'bg-white/[0.06] text-[#ECD6AA]' : 'bg-[#ECE4D5] text-[#183630]'}`}
+                  className={`mt-6 rounded-2xl px-4 py-3 text-[13px] font-semibold ${p.featured ? 'bg-white/[0.06] text-amber-soft' : 'bg-limewash text-lacquer'}`}
                 >
                   {p.limits}
                 </p>
@@ -375,11 +375,11 @@ export function PricingSection() {
                   {p.features.map((f) => (
                     <li
                       key={f}
-                      className={`flex items-start gap-3 text-[14px] ${p.featured ? 'text-[#EFE8DA]' : 'text-[#10261F]'}`}
+                      className={`flex items-start gap-3 text-[14px] ${p.featured ? 'text-night-ink' : 'text-ink'}`}
                     >
                       <span
                         className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${
-                          p.featured ? 'bg-[#E5C690] text-[#183630]' : 'bg-[#DDE6E1] text-[#183630]'
+                          p.featured ? 'bg-marigold text-lacquer' : 'bg-success-50 text-success'
                         }`}
                       >
                         <Check className="size-3" strokeWidth={3} />
@@ -404,7 +404,7 @@ export function PricingSection() {
             </motion.div>
           ))}
         </div>
-        <p className="mt-12 text-center text-[13px] text-[#5A6660]">
+        <p className="mt-12 text-center text-[13px] text-muted">
           Whole-truck figures on this page are estimates from distance and truck type, not quotes.
         </p>
       </div>
@@ -451,7 +451,7 @@ export function FaqSection() {
       className="mk-paper relative scroll-mt-28 px-5 pb-24 sm:px-8 md:pb-36"
       data-nav-tone="paper"
     >
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 border-t border-[#10261F]/10 pt-24 md:pt-32 lg:grid-cols-12 lg:gap-16">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 border-t border-ink/10 pt-24 md:pt-32 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-32">
             <Reveal>
@@ -465,7 +465,7 @@ export function FaqSection() {
           </div>
         </div>
         <div className="lg:col-span-7">
-          <ul className="border-t border-[#10261F]/10">
+          <ul className="border-t border-ink/10">
             {faqs.map((f, i) => {
               const isOpen = open === i
               return (
@@ -475,7 +475,7 @@ export function FaqSection() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.3 }}
                   transition={{ duration: 0.7, delay: i * 0.04, ease: EASE }}
-                  className="border-b border-[#10261F]/10"
+                  className="border-b border-ink/10"
                 >
                   <button
                     type="button"
@@ -484,16 +484,14 @@ export function FaqSection() {
                     aria-expanded={isOpen}
                     aria-controls={`faq-${i}`}
                   >
-                    <span className="text-[17px] font-bold tracking-tight text-[#10261F] sm:text-[19px]">
+                    <span className="text-[17px] font-bold tracking-tight text-ink sm:text-[19px]">
                       {f.q}
                     </span>
                     <motion.span
                       animate={{ rotate: isOpen ? 45 : 0 }}
                       transition={{ duration: 0.3, ease: EASE }}
                       className={`flex size-9 shrink-0 items-center justify-center rounded-full transition-colors duration-300 ${
-                        isOpen
-                          ? 'bg-[#10261F] text-[#E5C690]'
-                          : 'bg-[#10261F]/[0.06] text-[#10261F]'
+                        isOpen ? 'bg-ink text-marigold' : 'bg-ink/[0.06] text-ink'
                       }`}
                     >
                       <Plus className="size-4" />
@@ -509,7 +507,7 @@ export function FaqSection() {
                         transition={{ duration: 0.35, ease: EASE }}
                         className="overflow-hidden"
                       >
-                        <p className="max-w-2xl pb-7 text-[15px] leading-relaxed text-[#5A6660]">
+                        <p className="max-w-2xl pb-7 text-[15px] leading-relaxed text-muted">
                           {f.a}
                         </p>
                       </motion.div>
@@ -530,18 +528,18 @@ export function CtaSection() {
     <section className="mk-night relative overflow-hidden" data-nav-tone="night">
       <NightRoad />
       <div
-        className="absolute inset-0 bg-gradient-to-b from-[#183630] via-[#183630]/30 to-[#183630]"
+        className="absolute inset-0 bg-gradient-to-b from-night via-night/30 to-night"
         aria-hidden="true"
       />
       <div className="relative mx-auto flex min-h-[80svh] max-w-5xl flex-col items-center justify-center px-5 py-32 text-center sm:px-8">
         <Reveal>
-          <BrandMark className="size-14 drop-shadow-[0_20px_40px_rgba(229,198,144,0.45)]" />
+          <BrandMark className="size-14 drop-shadow-[0_20px_40px_color-mix(in_srgb,var(--color-marigold)_45%,transparent)]" />
         </Reveal>
-        <h2 className="mk-display mt-8 text-[#F5F0E6]">
-          Fill the empty <span className="text-[#E5C690]">kilometres.</span>
+        <h2 className="mk-display mt-8 text-night-ink">
+          Fill the empty <span className="text-marigold">kilometres.</span>
         </h2>
         <Reveal delay={0.15}>
-          <p className="mk-lede mx-auto mt-6 max-w-xl text-[#E3DAC9]/70">
+          <p className="mk-lede mx-auto mt-6 max-w-xl text-night-ink-2/70">
             Carriers earn on the way back. Shippers send part-loads at part-load prices. Create an
             account in a minute.
           </p>
@@ -609,33 +607,33 @@ export function Footer() {
                 WapsiLoad
               </span>
             </Link>
-            <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-[#E3DAC9]/55">
+            <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-night-ink-2/55">
               Part-load freight on return trips across Pakistan. Carriers fill empty space, shippers
               pay by the kilo.
             </p>
           </div>
           {columns.map((c) => (
             <div key={c.title} className="md:col-span-2 md:last:col-span-3">
-              <p className="mk-eyebrow text-[#E5C690]">{c.title}</p>
+              <p className="mk-eyebrow text-marigold">{c.title}</p>
               <ul className="mt-5 space-y-3 text-[14px]">
                 {c.links.map((l) => (
                   <li key={l.label}>
                     {'to' in l && l.to ? (
                       <Link
                         to={l.to}
-                        className="text-[#E3DAC9]/70 transition-colors hover:text-white"
+                        className="text-night-ink-2/70 transition-colors hover:text-white"
                       >
                         {l.label}
                       </Link>
                     ) : 'href' in l && l.href ? (
                       <a
                         href={l.href}
-                        className="text-[#E3DAC9]/70 transition-colors hover:text-white"
+                        className="text-night-ink-2/70 transition-colors hover:text-white"
                       >
                         {l.label}
                       </a>
                     ) : (
-                      <span className="text-[#E3DAC9]/50">{l.label}</span>
+                      <span className="text-night-ink-2/50">{l.label}</span>
                     )}
                   </li>
                 ))}
@@ -643,7 +641,7 @@ export function Footer() {
             </div>
           ))}
         </div>
-        <div className="mt-20 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 text-[13px] text-[#E3DAC9]/40 sm:flex-row sm:items-center">
+        <div className="mt-20 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 text-[13px] text-night-ink-2/40 sm:flex-row sm:items-center">
           <p>© {YEAR} WapsiLoad</p>
           <p>Prices on this page are estimates, not quotes.</p>
         </div>

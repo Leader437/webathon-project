@@ -40,7 +40,7 @@ function FrameHeader({ title, sub }: { title: string; sub: string }) {
         <p className="text-xs text-muted">{sub}</p>
       </div>
       <span className="flex items-center gap-1.5 rounded-full bg-limewash px-3 py-1 text-xs font-semibold text-muted">
-        <span className="size-1.5 rounded-full bg-lacquer" /> Live
+        <span className="size-1.5 rounded-full bg-success" /> Live
       </span>
     </div>
   )
@@ -117,7 +117,7 @@ export function SearchFrame({ compact = false }: { compact?: boolean }) {
                 <p className="figures text-xl text-ink">{r.price}</p>
                 <p className="figures text-xs text-muted">{r.rate}</p>
               </div>
-              <span className="rounded-full bg-lacquer-50 px-2.5 py-0.5 text-xs font-semibold text-lacquer">
+              <span className="rounded-full bg-success-50 px-2.5 py-0.5 text-xs font-semibold text-success">
                 Save {r.save}
               </span>
             </div>
@@ -160,8 +160,8 @@ export function QuoteFrame() {
             <span className="figures text-muted line-through decoration-chili">~Rs 86,800</span>
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-sm font-bold text-lacquer">You save, estimated</span>
-            <span className="figures text-xl text-lacquer">~Rs 81,600</span>
+            <span className="text-sm font-bold text-success">You save, estimated</span>
+            <span className="figures text-xl text-success">~Rs 81,600</span>
           </div>
           <span className="mt-auto rounded-[6px] bg-lacquer py-2.5 text-center text-sm font-semibold text-white">
             Request booking
@@ -205,7 +205,7 @@ export function AcceptFrame({ cycle = true }: { cycle?: boolean }) {
             </div>
             <p className="text-sm text-muted">800 kg of textiles · Lahore to Karachi</p>
             <p className="text-sm">
-              You earn <span className="figures text-lacquer">Rs 4,940</span>
+              You earn <span className="figures text-success">Rs 4,940</span>
             </p>
           </div>
           <div className="flex gap-2">
@@ -322,7 +322,7 @@ export function DeliverFrame() {
           ))}
         </div>
         <div className="flex items-center gap-3 rounded-[10px] border border-dust bg-sheet p-3">
-          <span className="flex size-16 items-center justify-center rounded-[6px] bg-gradient-to-br from-[#c9b79a] to-[#8a7458] text-white">
+          <span className="flex size-16 items-center justify-center rounded-[6px] bg-gradient-to-br from-marigold-deep to-star text-white">
             <Camera className="size-6" />
           </span>
           <div className="text-sm">
@@ -334,7 +334,7 @@ export function DeliverFrame() {
           <TripStatusPill status={done ? 'COMPLETED' : 'IN_PROGRESS'} />
           <span
             className={`flex items-center gap-2 rounded-[6px] px-4 py-2 text-sm font-semibold transition-colors ${
-              done ? 'bg-lacquer text-white' : 'bg-marigold text-ink'
+              done ? 'bg-success text-white' : 'bg-marigold text-ink'
             }`}
           >
             {done && <Check className="size-4" />} {done ? 'Delivered' : 'Confirm delivery'}

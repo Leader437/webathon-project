@@ -85,7 +85,7 @@ export function NotificationBell({ align = 'left' }: { align?: 'left' | 'right' 
       </button>
       {open && (
         <div
-          className={`absolute top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-[var(--radius-panel)] border border-dust bg-sheet shadow-[0_18px_40px_-16px_rgb(10_17_36/0.4)] ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`absolute top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-[var(--radius-panel)] border border-dust bg-sheet shadow-[0_18px_40px_-16px_color-mix(in_srgb,var(--color-ink)_40%,transparent)] ${align === 'right' ? 'right-0' : 'left-0'}`}
         >
           <div className="flex items-center justify-between border-b border-dust px-4 py-3">
             <p className="font-bold">Alerts</p>

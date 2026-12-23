@@ -192,7 +192,7 @@ export function Combobox({
           ref={listRef}
           role="listbox"
           aria-label={label}
-          className={`absolute top-full left-0 z-40 mt-1.5 max-h-64 overflow-y-auto overscroll-contain rounded-[var(--radius-control)] border border-dust bg-sheet py-1 shadow-[0_12px_32px_-12px_rgb(10_17_36/0.35)] ${pill ? 'min-w-full w-max max-w-[18rem]' : 'w-full'}`}
+          className={`absolute top-full left-0 z-40 mt-1.5 max-h-64 overflow-y-auto overscroll-contain rounded-[var(--radius-control)] border border-dust bg-sheet py-1 shadow-[0_12px_32px_-12px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] ${pill ? 'min-w-full w-max max-w-[18rem]' : 'w-full'}`}
         >
           {shown.length === 0 ? (
             <li className="px-3 py-2.5 text-sm text-muted" role="presentation">

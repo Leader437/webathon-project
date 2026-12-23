@@ -168,7 +168,7 @@ function CarrierHome({ name }: { name: string }) {
           subtitle="Your payout from delivered loads"
           action={
             d.completedTrips > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-lacquer-50 px-2.5 py-1 text-xs font-bold text-lacquer">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2.5 py-1 text-xs font-bold text-success">
                 <CircleGauge className="size-3.5" aria-hidden="true" />
                 {Math.round(d.avgLoadFactor * 100)}% avg load
               </span>

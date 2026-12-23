@@ -2,29 +2,50 @@
 @import 'tailwindcss';
 
 /* Design tokens — see docs/UI_UX_GUIDELINES.md §2. */
-@theme {
-  /* Brand palette: deep green #183630 (action, night bands), beige #E3DAC9 (surfaces), gold #E5C690 (accent). */
-  --color-ink: #10261f;
-  --color-limewash: #ece4d5;
-  --color-sheet: #fbf8f2;
-  --color-lacquer: #183630;
-  --color-lacquer-50: #dde6e1;
-  --color-marigold: #e5c690;
-  --color-marigold-50: #f6eddb;
-  --color-cobalt: #2e6b5b;
-  --color-cobalt-50: #e0ebe5;
-  --color-chili: #d2382a;
-  --color-chili-50: #fce8e5;
-  --color-dust: #d6cbb5;
-  --color-muted: #5a6660;
+/* Every colour on the site is defined here and nowhere else, except the static files in public/
+ * (icons, manifest, share image) and theme-color in index.html. `static` keeps every variable in
+ * the build, because charts and SVGs use them by name. */
+@theme static {
+  /* Text and surfaces: wine-black on cool porcelain, white sheets. */
+  --color-ink: #22141a;
+  --color-muted: #6b5d64;
+  --color-limewash: #f3f1f3;
+  --color-sheet: #ffffff;
+  --color-dust: #dcd5d9;
+  --color-dust-deep: #aa9ea4;
 
-  /* Night bands + highlights from the landing page (landing.css .mk), used by the admin panel. */
-  --color-night: #183630;
-  --color-night-2: #1c3d36;
-  --color-night-3: #234a41;
-  --color-amber-soft: #ecd6aa;
-  --color-sky: #a8c3b5;
-  --color-teal: #6fa08c;
+  /* Action: burgundy. Buttons, active navigation, selection. Never used for "it worked". */
+  --color-lacquer: #6d1733;
+  --color-lacquer-50: #f6e8ec;
+
+  /* Cargo and highlights: soft copper. */
+  --color-marigold: #ecb48f;
+  --color-marigold-deep: #e2a178;
+  --color-marigold-50: #fcefe6;
+  --color-marigold-ink: #87471f;
+  --color-amber-soft: #f5cfb5;
+  --color-star: #b96a35;
+
+  /* Route and links: steel blue. */
+  --color-cobalt: #2a5275;
+  --color-cobalt-50: #e4ecf3;
+
+  /* Outcomes: green for done, verified and money earned or saved; vermilion for errors. */
+  --color-success: #1c6849;
+  --color-success-50: #e2f1e9;
+  --color-chili: #c4351a;
+  --color-chili-50: #fdebe5;
+  --color-chili-soft: #f2937c;
+
+  /* Dark bands: landing hero, admin sidebar, sign-in panel. */
+  --color-night: #310d1a;
+  --color-night-2: #421626;
+  --color-night-3: #571f33;
+  --color-ember: #8f2848; /* glow on dark bands; copper would turn brown here */
+  --color-night-ink: #f9f1f0;
+  --color-night-ink-2: #ead9da;
+  --color-sky: #b3c8da;
+  --color-teal: #83c3a3;
 
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
   --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
@@ -45,7 +66,7 @@
   --radius-sheet: 16px;
   --radius-bed: 3px;
 
-  --shadow-float: 0 8px 24px -8px rgb(16 38 31 / 0.25);
+  --shadow-float: 0 8px 24px -8px color-mix(in srgb, var(--color-ink) 25%, transparent);
 }
 
 @layer base {

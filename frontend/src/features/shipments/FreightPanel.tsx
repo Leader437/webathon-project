@@ -30,7 +30,7 @@ export function FreightPanel({ s, isShipper }: { s: Shipment; isShipper: boolean
     <Panel>
       <div className="flex items-start gap-3">
         {paid ? (
-          <CircleCheck className="mt-0.5 size-5 shrink-0 text-lacquer" aria-hidden="true" />
+          <CircleCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
         ) : (
           <Banknote className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden="true" />
         )}

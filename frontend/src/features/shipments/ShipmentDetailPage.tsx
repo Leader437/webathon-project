@@ -54,7 +54,7 @@ function Timeline({ s }: { s: Shipment }) {
           <li key={step.status} className="flex items-center gap-3">
             <span
               aria-hidden="true"
-              className={`size-3 rounded-full ${at ? 'bg-lacquer' : 'border-2 border-dust bg-sheet'}`}
+              className={`size-3 rounded-full ${at ? 'bg-success' : 'border-2 border-dust bg-sheet'}`}
             />
             <span className={`flex-1 ${at ? 'font-semibold' : 'text-muted'}`}>
               {shipmentStatusLabel[step.status]}
@@ -303,7 +303,7 @@ export function ShipmentDetailPage() {
                   <dt className="font-sans">Platform fee ({s.pricing.commissionBps / 100}%)</dt>
                   <dd>−{formatMoney(s.pricing.commissionPaisa)}</dd>
                 </div>
-                <div className="flex justify-between py-2 text-lacquer">
+                <div className="flex justify-between py-2 text-success">
                   <dt className="font-sans font-semibold">You earn</dt>
                   <dd className="text-xl">{formatMoney(s.pricing.carrierPayoutPaisa)}</dd>
                 </div>

@@ -71,7 +71,7 @@ export function RequestsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="figures text-sm">
                   You earn{' '}
-                  <span className="text-lacquer">{formatMoney(s.pricing.carrierPayoutPaisa)}</span>{' '}
+                  <span className="text-success">{formatMoney(s.pricing.carrierPayoutPaisa)}</span>{' '}
                   ·{' '}
                   <Link
                     to={`/app/my-trips/${s.trip.id}`}

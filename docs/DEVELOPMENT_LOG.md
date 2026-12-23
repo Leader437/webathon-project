@@ -100,3 +100,14 @@ Chronological, newest last. Each entry: date, session summary, verification, nex
 - Backend: e2e 34 + 22, unit 24, typecheck, lint and build pass. Frontend: 35 tests, typecheck, lint (0 errors) and build pass.
 - Browser, production build with the production security headers, against the real API on a local database: 29 routes at 375 px with no sideways scroll, and shipper, carrier and admin journeys including a full password recovery, a verification and a support reply.
 - Not run yet: the CI workflow itself (it first runs when pushed) and anything on a real phone.
+
+## 2026-12-23: Released to production; new burgundy palette
+
+**Done**
+- Merged `feature/production-readiness` into `main` (`5ee2162`) and pushed. CI passed (frontend, backend, backend-e2e); Render deployed the API. Vercel built the release but the production domain stayed on an older deployment until the owner promoted it by hand.
+- Owner asked for a more premium palette: burgundy, porcelain and copper replace green, beige and gold (UI_UX_GUIDELINES section 2.1), on branch `feature/burgundy-palette`.
+- Every hard-coded colour in components now uses a token from `styles/index.css`. New `success` token, because `lacquer` used to mean both "action" and "it worked".
+- Icons, manifest, theme colour and share image re-rendered.
+
+**Verification**
+- Contrast ratios computed for the text and background token pairs. Frontend tests, typecheck, lint and production build pass. Landing page, shipper, carrier and admin screens looked at in the browser against a temporary local API; home and landing also at 375 px.

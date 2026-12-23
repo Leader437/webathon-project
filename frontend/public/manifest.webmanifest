@@ -6,8 +6,8 @@
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f4eee2",
-  "theme_color": "#183630",
+  "background_color": "#f3f1f3",
+  "theme_color": "#310d1a",
   "lang": "en",
   "categories": [
     "business",

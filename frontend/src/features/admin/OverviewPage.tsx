@@ -31,14 +31,14 @@ import { AdminHeader, Card, CountUp, Delta, Segmented, StatCard } from './ui'
 import type { OverviewRange } from './types'
 
 const STATUS_COLOR: Record<ShipmentStatus, string> = {
-  REQUESTED: '#e5c690',
-  ACCEPTED: '#a8c3b5',
-  PICKED_UP: '#6fa08c',
-  IN_TRANSIT: '#2e6b5b',
-  DELIVERED: '#183630',
-  REJECTED: '#e8877e',
-  CANCELLED: '#d2382a',
-  EXPIRED: '#c9c5bb',
+  REQUESTED: 'var(--color-marigold)',
+  ACCEPTED: 'var(--color-sky)',
+  PICKED_UP: 'var(--color-teal)',
+  IN_TRANSIT: 'var(--color-cobalt)',
+  DELIVERED: 'var(--color-success)',
+  REJECTED: 'var(--color-chili-soft)',
+  CANCELLED: 'var(--color-chili)',
+  EXPIRED: 'var(--color-dust-deep)',
 }
 
 type Metric = 'gmv' | 'shipments' | 'users'
@@ -234,7 +234,11 @@ export function OverviewPage() {
                 formatValue={metric === 'gmv' ? moneyCompact : (n) => numCompact(Math.round(n))}
                 formatLabel={shortDay}
                 color={
-                  metric === 'gmv' ? '#183630' : metric === 'shipments' ? '#e5c690' : '#2e6b5b'
+                  metric === 'gmv'
+                    ? 'var(--color-lacquer)'
+                    : metric === 'shipments'
+                      ? 'var(--color-marigold)'
+                      : 'var(--color-cobalt)'
                 }
               />
             </Card>
@@ -378,7 +382,7 @@ export function OverviewPage() {
             </Card>
             <Card title="Top carriers" subtitle="By payout on delivered shipments">
               <BarList
-                color="#e5c690"
+                color="var(--color-marigold)"
                 empty="No deliveries yet."
                 rows={d.topCarriers.map((c) => ({
                   key: c.id,
@@ -395,7 +399,7 @@ export function OverviewPage() {
             </Card>
             <Card title="Fleet on the platform" subtitle="Trips posted by truck type">
               <BarList
-                color="#6fa08c"
+                color="var(--color-teal)"
                 empty="No trips yet."
                 rows={d.truckMix.map((t) => ({
                   key: t.truckType,

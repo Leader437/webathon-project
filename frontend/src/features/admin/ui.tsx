@@ -92,7 +92,7 @@ export function Delta({ value, inverse = false }: { value: number | null; invers
     )
   return (
     <span
-      className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${good ? 'bg-teal/15 text-cobalt' : 'bg-chili-50 text-chili'}`}
+      className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${good ? 'bg-success-50 text-success' : 'bg-chili-50 text-chili'}`}
     >
       <Icon className="size-3" aria-hidden="true" />
       {Math.abs(value)}%
@@ -131,7 +131,7 @@ export function StatCard({
       <div className="flex items-start justify-between gap-3">
         <p className="truncate text-sm font-medium text-muted">{label}</p>
         <span
-          className={`grid size-9 shrink-0 place-items-center rounded-full transition-transform duration-200 group-hover:rotate-12 ${tone === 'warn' ? 'bg-marigold-50 text-[#b8790f]' : 'bg-lacquer-50 text-lacquer'}`}
+          className={`grid size-9 shrink-0 place-items-center rounded-full transition-transform duration-200 group-hover:rotate-12 ${tone === 'warn' ? 'bg-marigold-50 text-marigold-ink' : 'bg-lacquer-50 text-lacquer'}`}
         >
           <Icon className="size-[18px]" strokeWidth={1.9} aria-hidden="true" />
         </span>
@@ -187,7 +187,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-8 rounded-full px-3.5 text-xs font-bold transition-all duration-150 ${value === o.value ? 'bg-sheet text-lacquer shadow-[0_1px_3px_rgb(14_23_48/0.14)]' : 'text-muted hover:text-ink'}`}
+          className={`min-h-8 rounded-full px-3.5 text-xs font-bold transition-all duration-150 ${value === o.value ? 'bg-sheet text-lacquer shadow-[0_1px_3px_color-mix(in_srgb,var(--color-ink)_14%,transparent)]' : 'text-muted hover:text-ink'}`}
         >
           {o.label}
         </button>
@@ -197,7 +197,7 @@ export function Segmented<T extends string>({
 }
 
 const roleTone: Record<Role, string> = {
-  SHIPPER: 'bg-marigold-50 text-[#7a5a1e]',
+  SHIPPER: 'bg-marigold-50 text-marigold-ink',
   CARRIER: 'bg-lacquer-50 text-lacquer',
   ADMIN: 'bg-night text-amber-soft',
 }
@@ -212,8 +212,8 @@ export function RoleBadge({ role }: { role: Role }) {
 }
 
 const queueTone = {
-  wait: 'bg-marigold-50 text-[#7a5a1e]',
-  done: 'bg-teal/15 text-cobalt',
+  wait: 'bg-marigold-50 text-marigold-ink',
+  done: 'bg-success-50 text-success',
   bad: 'bg-chili-50 text-chili',
 }
 
@@ -230,8 +230,8 @@ export function QueuePill({ tone, label }: { tone: keyof typeof queueTone; label
 
 export function ActiveBadge({ active }: { active: boolean }) {
   return active ? (
-    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-cobalt">
-      <span className="size-1.5 rounded-full bg-teal" />
+    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-success">
+      <span className="size-1.5 rounded-full bg-success" />
       Active
     </span>
   ) : (
@@ -331,7 +331,7 @@ export function SearchBox({
         onChange={(e) => onType(e.target.value)}
         placeholder={placeholder}
         maxLength={60}
-        className="h-10 w-full rounded-full border border-ink/10 bg-sheet pr-4 pl-10 text-sm shadow-[inset_0_1px_2px_rgb(14_23_48/0.04)] transition-colors placeholder:text-muted/80 focus:border-lacquer/40 focus:outline-none"
+        className="h-10 w-full rounded-full border border-ink/10 bg-sheet pr-4 pl-10 text-sm shadow-[inset_0_1px_2px_color-mix(in_srgb,var(--color-ink)_4%,transparent)] transition-colors placeholder:text-muted/80 focus:border-lacquer/40 focus:outline-none"
       />
     </label>
   )

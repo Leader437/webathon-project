@@ -96,7 +96,7 @@ function ResultRow({ r, params }: { r: SearchResult; params: SearchParams }) {
             <p className="figures text-sm text-muted">{formatRatePerKg(quote.ratePerKgPaisa)}</p>
           </div>
           {quote.savingPaisa > 0 && (
-            <p className="figures rounded-full bg-lacquer-50 px-2.5 py-0.5 text-sm text-lacquer">
+            <p className="figures rounded-full bg-success-50 px-2.5 py-0.5 text-sm text-success">
               Save ~{formatMoney(quote.savingPaisa)}
             </p>
           )}

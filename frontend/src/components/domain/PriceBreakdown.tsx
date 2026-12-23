@@ -40,8 +40,8 @@ export function PriceBreakdown(p: PriceBreakdownProps) {
       </div>
       {p.savingPaisa > 0 && (
         <div className="flex items-baseline justify-between gap-4 py-2.5">
-          <dt className="font-semibold text-lacquer">You save, estimated</dt>
-          <dd className="figures text-xl text-lacquer">~{formatMoney(p.savingPaisa)}</dd>
+          <dt className="font-semibold text-success">You save, estimated</dt>
+          <dd className="figures text-xl text-success">~{formatMoney(p.savingPaisa)}</dd>
         </div>
       )}
     </dl>

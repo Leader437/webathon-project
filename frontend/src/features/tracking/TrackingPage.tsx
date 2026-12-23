@@ -120,10 +120,10 @@ export function TrackingPage() {
                     <div className="mb-3 flex items-center justify-between gap-3">
                       <h2 className="text-lg font-bold">Truck check-ins</h2>
                       {!delivered && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-lacquer-50 px-2.5 py-1 text-xs font-semibold text-lacquer">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2.5 py-1 text-xs font-semibold text-success">
                           <span className="relative flex size-2" aria-hidden="true">
-                            <span className="absolute inline-flex size-full animate-ping rounded-full bg-lacquer opacity-60 motion-reduce:hidden" />
-                            <span className="relative inline-flex size-2 rounded-full bg-lacquer" />
+                            <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60 motion-reduce:hidden" />
+                            <span className="relative inline-flex size-2 rounded-full bg-success" />
                           </span>
                           Live
                         </span>

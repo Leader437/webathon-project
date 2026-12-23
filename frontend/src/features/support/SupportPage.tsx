@@ -111,7 +111,7 @@ function TicketItem({ t }: { t: SupportTicket }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold">{ticketCategoryLabel[t.category]}</p>
         <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${t.status === 'OPEN' ? 'bg-marigold-50 text-[#7a5a1e]' : 'bg-lacquer-50 text-lacquer'}`}
+          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${t.status === 'OPEN' ? 'bg-marigold-50 text-marigold-ink' : 'bg-success-50 text-success'}`}
         >
           {t.status === 'OPEN' ? 'Waiting for support' : 'Answered'}
         </span>
@@ -132,8 +132,8 @@ function TicketItem({ t }: { t: SupportTicket }) {
       </p>
       <p className="mt-2 max-w-prose break-words whitespace-pre-line">{t.message}</p>
       {t.reply && (
-        <div className="mt-3 rounded-[var(--radius-control)] bg-lacquer-50 px-3 py-2.5">
-          <p className="text-sm font-semibold text-lacquer">Support replied</p>
+        <div className="mt-3 rounded-[var(--radius-control)] bg-success-50 px-3 py-2.5">
+          <p className="text-sm font-semibold text-success">Support replied</p>
           <p className="mt-0.5 break-words whitespace-pre-line">{t.reply}</p>
         </div>
       )}

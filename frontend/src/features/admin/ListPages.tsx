@@ -417,7 +417,7 @@ export function ShipmentsPage() {
             <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-ink/10 bg-sheet px-4 text-sm font-semibold text-ink">
               <input
                 type="checkbox"
-                className="size-4 accent-[#183630]"
+                className="size-4 accent-lacquer"
                 checked={f.values.otpLocked === 'true'}
                 onChange={(e) => f.set({ otpLocked: e.target.checked ? 'true' : null })}
               />

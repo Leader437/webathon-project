@@ -1,27 +1,27 @@
 /* Landing page: structure ported from the Governex marketing page (dark Night bands alternating with
- * warm Paper bands, floating pill nav, Lenis smooth scroll), recoloured to the "Night highway" palette.
+ * warm Paper bands, floating pill nav, Lenis smooth scroll), coloured from the shared tokens in styles/index.css.
  * Motion is transform/opacity only; prefers-reduced-motion turns the loops off. */
 
 @layer components {
   .mk {
-    --mk-night: #183630;
-    --mk-night-2: #1c3d36;
-    --mk-night-3: #234a41;
-    --mk-night-line: rgba(227, 218, 201, 0.12);
-    --mk-night-ink: #efe8da;
-    --mk-night-ink-2: rgba(227, 218, 201, 0.66);
+    --mk-night: var(--color-night);
+    --mk-night-2: var(--color-night-2);
+    --mk-night-3: var(--color-night-3);
+    --mk-night-line: color-mix(in srgb, var(--color-night-ink-2) 12%, transparent);
+    --mk-night-ink: var(--color-night-ink);
+    --mk-night-ink-2: color-mix(in srgb, var(--color-night-ink-2) 66%, transparent);
 
-    --mk-paper: #ece4d5;
-    --mk-paper-2: #edeae2;
-    --mk-paper-line: rgba(16, 38, 31, 0.09);
-    --mk-ink: #10261f;
-    --mk-ink-2: #5a6660;
+    --mk-paper: var(--color-limewash);
+    --mk-paper-2: var(--color-limewash);
+    --mk-paper-line: color-mix(in srgb, var(--color-ink) 9%, transparent);
+    --mk-ink: var(--color-ink);
+    --mk-ink-2: var(--color-muted);
 
-    --mk-amber: #e5c690;
-    --mk-amber-soft: #ecd6aa;
-    --mk-royal: #183630;
-    --mk-blue: #a8c3b5;
-    --mk-teal: #6fa08c;
+    --mk-amber: var(--color-marigold);
+    --mk-amber-soft: var(--color-amber-soft);
+    --mk-royal: var(--color-lacquer);
+    --mk-blue: var(--color-sky);
+    --mk-teal: var(--color-teal);
 
     --mk-radius: 28px;
     --mk-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -103,17 +103,17 @@
   .mk-btn-amber {
     background: var(--mk-amber);
     color: var(--mk-night);
-    box-shadow: 0 10px 30px -10px rgba(229, 198, 144, 0.6);
+    box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--color-marigold) 60%, transparent);
   }
 
   .mk-btn-amber:hover {
     background: var(--mk-amber-soft);
-    box-shadow: 0 18px 40px -12px rgba(229, 198, 144, 0.75);
+    box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--color-marigold) 75%, transparent);
   }
 
   .mk-btn-ghost-dark {
     color: var(--mk-night-ink);
-    border: 1px solid rgba(227, 218, 201, 0.22);
+    border: 1px solid color-mix(in srgb, var(--color-night-ink-2) 22%, transparent);
     background: rgba(255, 255, 255, 0.04);
   }
 
@@ -122,12 +122,12 @@
   }
 
   .mk-btn-ink {
-    background: var(--mk-ink);
-    color: var(--mk-paper);
+    background: var(--mk-royal);
+    color: #fff;
   }
 
   .mk-btn-ink:hover {
-    background: var(--mk-royal);
+    background: var(--mk-night-3);
   }
 
   .mk-btn-outline {
@@ -137,7 +137,7 @@
   }
 
   .mk-btn-outline:hover {
-    border-color: rgba(16, 38, 31, 0.22);
+    border-color: color-mix(in srgb, var(--color-ink) 22%, transparent);
   }
 
   .mk-btn svg {
@@ -153,11 +153,11 @@
     border-radius: 22px;
     overflow: hidden;
     background: var(--color-limewash);
-    border: 1px solid rgba(227, 218, 201, 0.18);
+    border: 1px solid color-mix(in srgb, var(--color-night-ink-2) 18%, transparent);
     box-shadow:
-      0 0 0 8px rgba(227, 218, 201, 0.05),
+      0 0 0 8px color-mix(in srgb, var(--color-night-ink-2) 5%, transparent),
       0 40px 90px -30px rgba(0, 0, 0, 0.75),
-      0 0 140px -30px rgba(229, 198, 144, 0.3);
+      0 0 140px -30px color-mix(in srgb, var(--color-marigold) 30%, transparent);
   }
 
   .mk-shot-light {
@@ -166,8 +166,8 @@
     background: var(--color-limewash);
     border: 1px solid var(--mk-paper-line);
     box-shadow:
-      0 0 0 8px rgba(16, 38, 31, 0.03),
-      0 40px 80px -40px rgba(16, 38, 31, 0.35);
+      0 0 0 8px color-mix(in srgb, var(--color-ink) 3%, transparent),
+      0 40px 80px -40px color-mix(in srgb, var(--color-ink) 35%, transparent);
   }
 
   /* Floating chips */
@@ -177,8 +177,8 @@
     gap: 0.6rem;
     padding: 0.6rem 0.9rem;
     border-radius: 16px;
-    background: rgba(28, 61, 54, 0.86);
-    border: 1px solid rgba(227, 218, 201, 0.2);
+    background: color-mix(in srgb, var(--color-night-2) 86%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-night-ink-2) 20%, transparent);
     color: var(--mk-night-ink);
     box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.6);
   }
@@ -192,7 +192,7 @@
     background: rgba(255, 255, 255, 0.97);
     border: 1px solid var(--mk-paper-line);
     color: var(--mk-ink);
-    box-shadow: 0 24px 50px -24px rgba(16, 38, 31, 0.35);
+    box-shadow: 0 24px 50px -24px color-mix(in srgb, var(--color-ink) 35%, transparent);
   }
 
   .mk-float {
@@ -249,8 +249,8 @@
 
   .mk-card:hover {
     transform: translateY(-4px);
-    border-color: rgba(229, 198, 144, 0.28);
-    box-shadow: 0 30px 60px -36px rgba(16, 38, 31, 0.35);
+    border-color: color-mix(in srgb, var(--color-marigold) 28%, transparent);
+    box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--color-ink) 35%, transparent);
   }
 
   .mk-tile {
@@ -268,8 +268,8 @@
   }
 
   .mk-tile:hover {
-    border-color: rgba(229, 198, 144, 0.3);
-    box-shadow: 0 30px 60px -40px rgba(16, 38, 31, 0.45);
+    border-color: color-mix(in srgb, var(--color-marigold) 30%, transparent);
+    box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--color-ink) 45%, transparent);
     transform: translateY(-2px);
   }
 
@@ -280,7 +280,10 @@
   .mk-stage {
     border-radius: calc(var(--mk-radius) - 8px);
     background-color: var(--mk-paper);
-    background-image: radial-gradient(rgba(16, 38, 31, 0.09) 1px, transparent 1px);
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--color-ink) 9%, transparent) 1px,
+      transparent 1px
+    );
     background-size: 14px 14px;
     background-position: 7px 7px;
   }
@@ -339,8 +342,12 @@
 
   .mk-road-grid {
     background-image:
-      linear-gradient(rgba(168, 195, 181, 0.22) 2px, transparent 2px),
-      linear-gradient(90deg, rgba(168, 195, 181, 0.14) 2px, transparent 2px);
+      linear-gradient(color-mix(in srgb, var(--color-sky) 22%, transparent) 2px, transparent 2px),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--color-sky) 14%, transparent) 2px,
+        transparent 2px
+      );
     background-size: 120px 120px;
   }
 
@@ -356,20 +363,30 @@
       50% 0;
     background-repeat: no-repeat;
     opacity: 0.9;
-    filter: drop-shadow(0 0 10px rgba(229, 198, 144, 0.8));
+    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-marigold) 80%, transparent));
   }
 
   .mk-road-edges {
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(90deg, transparent 31%, rgba(239, 232, 218, 0.5) 31.2%, transparent 31.5%),
-      linear-gradient(90deg, transparent 68.5%, rgba(239, 232, 218, 0.5) 68.8%, transparent 69%),
       linear-gradient(
         90deg,
         transparent 31%,
-        rgba(24, 54, 48, 0.55) 31%,
-        rgba(24, 54, 48, 0.55) 69%,
+        color-mix(in srgb, var(--color-night-ink) 50%, transparent) 31.2%,
+        transparent 31.5%
+      ),
+      linear-gradient(
+        90deg,
+        transparent 68.5%,
+        color-mix(in srgb, var(--color-night-ink) 50%, transparent) 68.8%,
+        transparent 69%
+      ),
+      linear-gradient(
+        90deg,
+        transparent 31%,
+        color-mix(in srgb, var(--color-night) 55%, transparent) 31%,
+        color-mix(in srgb, var(--color-night) 55%, transparent) 69%,
         transparent 69%
       );
   }
@@ -420,7 +437,7 @@
     background: linear-gradient(
       90deg,
       var(--mk-amber) var(--fill, 20%),
-      rgba(227, 218, 201, 0.14) var(--fill, 20%)
+      color-mix(in srgb, var(--color-night-ink-2) 14%, transparent) var(--fill, 20%)
     );
     outline-offset: 6px;
   }
@@ -432,7 +449,7 @@
     border-radius: 999px;
     background: #fff;
     border: 5px solid var(--mk-amber);
-    box-shadow: 0 6px 18px -6px rgba(229, 198, 144, 0.9);
+    box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--color-marigold) 90%, transparent);
     cursor: grab;
   }
 

@@ -20,8 +20,8 @@ type Tone = 'bad' | 'good' | 'act' | 'info'
 
 export const TONE_CLASS: Record<Tone, string> = {
   bad: 'bg-chili-50 text-chili',
-  good: 'bg-lacquer-50 text-lacquer',
-  act: 'bg-marigold-50 text-[#7a5a1e]',
+  good: 'bg-success-50 text-success',
+  act: 'bg-marigold-50 text-marigold-ink',
   info: 'bg-cobalt-50 text-cobalt',
 }
 
