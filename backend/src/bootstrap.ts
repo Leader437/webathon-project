@@ -13,7 +13,7 @@ export function configureApp(app: INestApplication): void {
   const cfg = config();
   const express = app as NestExpressApplication;
 
-  if (cfg.trustProxy) express.set('trust proxy', 1);
+  if (cfg.trustProxy) express.set('trust proxy', cfg.trustProxy);
   express.disable('x-powered-by');
   express.useBodyParser('json', { limit: '100kb' });
 

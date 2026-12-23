@@ -16,7 +16,13 @@ import {
 import { fromDateString, todayKarachi } from '../../common/utils/dates';
 import { normalizePhone } from '../../common/utils/phone';
 import { PrismaService } from '../../prisma/prisma.service';
-import { bulkTransition } from '../shipments/shipment-events';
+import { NotificationsService } from '../notifications/notifications.service';
+import { RouteAlertsService } from '../route-alerts/route-alerts.service';
+import {
+  bulkTransition,
+  laneOf,
+  shipperAlerts,
+} from '../shipments/shipment-events';
 import { CreateTripDto, UpdateTripDto } from './dto/trip.dto';
 import { TripHydrator } from './trip-hydrator.service';
 
@@ -25,6 +31,8 @@ export class TripsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly hydrator: TripHydrator,
+    private readonly notifications: NotificationsService,
+    private readonly routeAlerts: RouteAlertsService,
   ) {}
 
   async create(carrier: AuthUser, dto: CreateTripDto) {
@@ -57,6 +65,7 @@ export class TripsService {
       },
       include: TRIP_INCLUDE,
     });
+    await this.routeAlerts.tripPosted(trip);
     return (await this.hydrator.hydrate([trip], carrier))[0];
   }
 
@@ -88,7 +97,7 @@ export class TripsService {
       });
       if (n.count === 0)
         throw invalidState('Only an open trip can be started.');
-      await bulkTransition(
+      const expired = await bulkTransition(
         tx,
         id,
         'REQUESTED',
@@ -100,6 +109,7 @@ export class TripsService {
           statusReason: 'Trip started before this request was accepted',
         },
       );
+      await this.tellExpired(tx, expired);
     });
     return this.get(id, carrier);
   }
@@ -124,7 +134,7 @@ export class TripsService {
       });
       if (n.count === 0)
         throw invalidState('This trip is already completed or cancelled.');
-      await bulkTransition(
+      const expired = await bulkTransition(
         tx,
         id,
         'REQUESTED',
@@ -136,8 +146,22 @@ export class TripsService {
           statusReason: 'Trip completed',
         },
       );
+      await this.tellExpired(tx, expired);
     });
     return this.get(id, carrier);
+  }
+
+  private tellExpired(
+    tx: Prisma.TransactionClient,
+    expired: Awaited<ReturnType<typeof bulkTransition>>,
+  ) {
+    return this.notifications.createMany(
+      shipperAlerts(expired, 'BOOKING_EXPIRED', (s) => ({
+        title: `${s.referenceCode} was not answered in time`,
+        body: `The truck left before the carrier accepted your ${laneOf(s)} request. Look for another truck on this route.`,
+      })),
+      tx,
+    );
   }
 
   /** Cancel before any pickup: REQUESTED → EXPIRED, ACCEPTED → CANCELLED (kg released). */
@@ -185,7 +209,7 @@ export class TripsService {
         closedAt: new Date(),
         statusReason: `Trip cancelled by ${by}: ${reason}`.slice(0, 300),
       };
-      await bulkTransition(
+      const expired = await bulkTransition(
         tx,
         id,
         'REQUESTED',
@@ -194,7 +218,7 @@ export class TripsService {
         'Trip cancelled',
         closed,
       );
-      await bulkTransition(
+      const dropped = await bulkTransition(
         tx,
         id,
         'ACCEPTED',
@@ -203,6 +227,29 @@ export class TripsService {
         'Trip cancelled',
         { ...closed, otpCode: null },
       );
+      await this.notifications.createMany(
+        shipperAlerts([...expired, ...dropped], 'BOOKING_CANCELLED', (s) => ({
+          title: `Truck cancelled: ${s.referenceCode}`,
+          body: `The ${laneOf(s)} truck is not going. Book another one on the same route. Reason: ${reason}`,
+        })),
+        tx,
+      );
+      if (by === 'admin') {
+        const { carrierId } = await tx.trip.findUniqueOrThrow({
+          where: { id },
+          select: { carrierId: true },
+        });
+        await this.notifications.create(
+          {
+            userId: carrierId,
+            kind: 'TRIP_CLOSED',
+            title: 'WapsiLoad support cancelled your trip',
+            body: `Reason: ${reason}`,
+            link: `/app/my-trips/${id}`,
+          },
+          tx,
+        );
+      }
       if (after) await after(tx);
     });
   }

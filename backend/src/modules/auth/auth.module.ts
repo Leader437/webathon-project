@@ -4,6 +4,8 @@ import { config } from '../../config/env';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AdminPasswordResetsController } from './admin-password-resets.controller';
+import { PasswordResetService } from './password-reset.service';
 
 @Module({
   imports: [
@@ -20,7 +22,8 @@ import { AuthService } from './auth.service';
       }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService],
+  controllers: [AuthController, AdminPasswordResetsController],
+  providers: [AuthService, PasswordResetService],
+  exports: [PasswordResetService],
 })
 export class AuthModule {}

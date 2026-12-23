@@ -10,13 +10,20 @@ import { ACCESS_COOKIE } from '../../common/guards/jwt-auth.guard';
 import { config } from '../../config/env';
 import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
-import { LoginDto, RegisterDto } from './dto/auth.dto';
+import {
+  ForgotPasswordDto,
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+} from './dto/auth.dto';
+import { PasswordResetService } from './password-reset.service';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly users: UsersService,
+    private readonly resets: PasswordResetService,
   ) {}
 
   @Public()
@@ -42,6 +49,23 @@ export class AuthController {
     const { user, token } = await this.auth.login(dto);
     res.cookie(ACCESS_COOKIE, token, this.auth.cookieOptions());
     return { user };
+  }
+
+  /** Always the same answer, registered or not. */
+  @Public()
+  @Throttle({ default: { limit: () => config().authRateLimit, ttl: 60_000 } })
+  @Post('forgot-password')
+  @HttpCode(204)
+  forgotPassword(@Body() dto: ForgotPasswordDto): Promise<void> {
+    return this.resets.request(dto.phone);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: () => config().authRateLimit, ttl: 60_000 } })
+  @Post('reset-password')
+  @HttpCode(204)
+  resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+    return this.resets.reset(dto.token, dto.password);
   }
 
   @Post('logout')

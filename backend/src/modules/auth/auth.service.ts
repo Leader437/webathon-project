@@ -9,6 +9,7 @@ import { toUser } from '../../common/mappers';
 import { normalizePhone } from '../../common/utils/phone';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto, RegisterDto } from './dto/auth.dto';
+import { LoginLock } from './login-lock';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 // Used when the phone is unknown so login timing does not reveal registered numbers.
@@ -27,6 +28,8 @@ export function authCookieOptions(): CookieOptions {
 
 @Injectable()
 export class AuthService {
+  private readonly lock = new LoginLock();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
@@ -68,18 +71,26 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const phone = normalizePhone(dto.phone);
+    this.lock.assertOpen(phone);
     const user = await this.prisma.user.findUnique({ where: { phone } });
     const ok = await bcrypt.compare(
       dto.password,
       user?.passwordHash ?? DUMMY_HASH,
     );
     if (!user || !ok || !user.isActive) {
+      this.lock.fail(phone);
       throw new AppException(
         'INVALID_CREDENTIALS',
         'Phone number or password is incorrect.',
       );
     }
+    this.lock.clear(phone);
     return { user: toUser(user), token: await this.sign(user.id) };
+  }
+
+  /** Lifts the wrong-password lock, after a successful password reset. */
+  unlock(phone: string): void {
+    this.lock.clear(phone);
   }
 
   private sign(userId: string): Promise<string> {

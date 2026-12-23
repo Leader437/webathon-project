@@ -20,7 +20,7 @@ describe('loadConfig', () => {
   it('accepts a valid production config with safe defaults', () => {
     const c = loadConfig();
     expect(c.isProd).toBe(true);
-    expect(c.trustProxy).toBe(true);
+    expect(c.trustProxy).toBe(1);
     expect(c.enableSwagger).toBe(false);
     expect(c.publicAppUrl).toBe('https://a.example');
     expect(c.jwtTtl).toBe('7d');

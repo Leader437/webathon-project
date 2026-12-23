@@ -37,6 +37,7 @@ const USER_SELECT = {
   businessName: true,
   isActive: true,
   createdAt: true,
+  verifiedAt: true,
   homeCity: { select: { id: true, name: true } },
   _count: { select: { trips: true, shipments: true } },
 } satisfies Prisma.UserSelect;
@@ -109,6 +110,7 @@ function toAdminUser(u: UserRow) {
     businessName: u.businessName,
     homeCity: u.homeCity,
     isActive: u.isActive,
+    verified: u.verifiedAt !== null,
     createdAt: u.createdAt.toISOString(),
     tripsCount: u._count.trips,
     shipmentsCount: u._count.shipments,
@@ -546,6 +548,7 @@ export class AdminService {
       id,
       admin.id,
       `Cancelled by WapsiLoad support: ${reason}`.slice(0, 300),
+      'admin',
       undefined,
       (tx) =>
         recordAdminAction(

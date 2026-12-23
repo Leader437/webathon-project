@@ -11,12 +11,15 @@ export interface AppConfig {
   jwtTtl: string;
   corsOrigins: string[];
   publicAppUrl: string;
-  trustProxy: boolean;
+  /** false, or how many proxies in front of the API to trust. */
+  trustProxy: false | number;
   commissionBps: number;
   roadDistanceFactor: number;
   maxUploadBytes: number;
   bcryptRounds: number;
   authRateLimit: number;
+  /** Requests per minute per signed-in user, or per IP for visitors. */
+  rateLimit: number;
   enableSwagger: boolean;
   logLevel: 'error' | 'warn' | 'info' | 'debug';
   /** Where carriers send platform dues; null fields are shown as "ask support". */
@@ -89,6 +92,15 @@ export function loadConfig(): AppConfig {
     errors.push('ROAD_DISTANCE_FACTOR must be between 1 and 3');
   }
 
+  // "true" means one proxy; a number says how many.
+  const proxyRaw =
+    env.TRUST_PROXY || (nodeEnv === 'production' ? 'true' : 'false');
+  let trustProxy: false | number = false;
+  if (proxyRaw === 'true') trustProxy = 1;
+  else if (/^[1-9]$/.test(proxyRaw)) trustProxy = Number(proxyRaw);
+  else if (proxyRaw !== 'false' && proxyRaw !== '0')
+    errors.push('TRUST_PROXY must be true, false or a number from 1 to 9');
+
   const cfg: AppConfig = {
     nodeEnv,
     isProd: nodeEnv === 'production',
@@ -98,14 +110,13 @@ export function loadConfig(): AppConfig {
     jwtTtl: env.JWT_ACCESS_TTL || '7d',
     corsOrigins,
     publicAppUrl: publicAppUrl.replace(/\/+$/, ''),
-    trustProxy:
-      (env.TRUST_PROXY ?? (nodeEnv === 'production' ? 'true' : 'false')) ===
-      'true',
+    trustProxy,
     commissionBps: int('PLATFORM_COMMISSION_BPS', 500, 0, 5000, errors),
     roadDistanceFactor,
     maxUploadBytes: int('MAX_UPLOAD_BYTES', 1048576, 1024, 1048576, errors),
     bcryptRounds: int('BCRYPT_ROUNDS', 12, 8, 15, errors),
     authRateLimit: int('AUTH_RATE_LIMIT', 10, 1, 100000, errors),
+    rateLimit: int('RATE_LIMIT', 300, 10, 1000000, errors),
     enableSwagger:
       (env.ENABLE_SWAGGER ?? (nodeEnv === 'production' ? 'false' : 'true')) ===
       'true',

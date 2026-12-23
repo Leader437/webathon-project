@@ -38,6 +38,28 @@ export class RegisterDto {
   businessName?: string;
 }
 
+export class ForgotPasswordDto {
+  @StripPhone()
+  @IsString()
+  @Matches(PHONE_PATTERN, {
+    message: 'phone must look like 03XXXXXXXXX or +923XXXXXXXXX',
+  })
+  phone!: string;
+}
+
+export class ResetPasswordDto {
+  @IsString()
+  @Length(20, 100)
+  token!: string;
+
+  @IsString()
+  @Matches(PASSWORD_RULE, {
+    message:
+      'password must be 8–72 characters with at least one letter and one digit',
+  })
+  password!: string;
+}
+
 export class LoginDto {
   @StripPhone()
   @IsString()
