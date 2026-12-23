@@ -37,7 +37,7 @@ export function VerificationCard() {
   if (verifiedAt)
     return (
       <Panel className="flex items-start gap-3">
-        <BadgeCheck className="size-6 shrink-0 text-lacquer" aria-hidden="true" />
+        <BadgeCheck className="size-6 shrink-0 text-success" aria-hidden="true" />
         <div>
           <h2 className="font-bold">You are a verified carrier</h2>
           <p className="mt-0.5 text-sm text-muted">
@@ -49,7 +49,7 @@ export function VerificationCard() {
   if (latest?.status === 'PENDING')
     return (
       <Panel className="flex items-start gap-3">
-        <Clock3 className="size-6 shrink-0 text-[#7a5a1e]" aria-hidden="true" />
+        <Clock3 className="size-6 shrink-0 text-marigold-ink" aria-hidden="true" />
         <div>
           <h2 className="font-bold">Your papers are being checked</h2>
           <p className="mt-0.5 text-sm text-muted">

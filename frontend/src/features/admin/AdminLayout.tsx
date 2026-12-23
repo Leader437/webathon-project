@@ -162,7 +162,7 @@ function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onClose?: (
       <SideNav onNavigate={onNavigate} />
       <div className="border-t border-white/[0.08] p-3">
         <div className="flex items-center gap-3 rounded-xl bg-white/[0.04] p-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-marigold to-[#e08a00] text-xs font-bold text-night">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-marigold to-star text-xs font-bold text-night">
             {initials(user?.fullName ?? 'Admin')}
           </span>
           <div className="min-w-0 flex-1">

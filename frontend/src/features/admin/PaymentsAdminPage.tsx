@@ -27,8 +27,8 @@ const screenshotUrl = (id: string) =>
 
 function PaymentStatus({ status }: { status: AdminPayment['status'] }) {
   const s = {
-    PENDING: { cls: 'bg-marigold-50 text-[#7a5a1e]', icon: Clock3, label: 'To verify' },
-    VERIFIED: { cls: 'bg-teal/15 text-cobalt', icon: CheckCircle2, label: 'Verified' },
+    PENDING: { cls: 'bg-marigold-50 text-marigold-ink', icon: Clock3, label: 'To verify' },
+    VERIFIED: { cls: 'bg-success-50 text-success', icon: CheckCircle2, label: 'Verified' },
     REJECTED: { cls: 'bg-chili-50 text-chili', icon: XCircle, label: 'Rejected' },
   }[status]
   return (
@@ -182,14 +182,14 @@ function DuesTable({ q, show, page, set }: TabProps & { show: string }) {
     {
       key: 'paid',
       header: 'Paid',
-      cell: (d) => <span className="figures text-cobalt">{formatMoney(d.paidPaisa)}</span>,
+      cell: (d) => <span className="figures text-success">{formatMoney(d.paidPaisa)}</span>,
     },
     {
       key: 'pending',
       header: 'To verify',
       cell: (d) => (
         <span
-          className={`figures ${d.pendingPaisa ? 'font-semibold text-[#7a5a1e]' : 'text-muted'}`}
+          className={`figures ${d.pendingPaisa ? 'font-semibold text-marigold-ink' : 'text-muted'}`}
         >
           {d.pendingPaisa ? formatMoney(d.pendingPaisa) : '—'}
         </span>
@@ -199,7 +199,7 @@ function DuesTable({ q, show, page, set }: TabProps & { show: string }) {
       key: 'balance',
       header: 'Owes',
       cell: (d) => (
-        <span className={`adm-num text-base ${d.balancePaisa > 0 ? 'text-chili' : 'text-cobalt'}`}>
+        <span className={`adm-num text-base ${d.balancePaisa > 0 ? 'text-chili' : 'text-success'}`}>
           {d.balancePaisa > 0 ? formatMoney(d.balancePaisa) : 'Paid up'}
         </span>
       ),

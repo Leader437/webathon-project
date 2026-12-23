@@ -20,7 +20,7 @@ export function LiveCheckIns({ s }: { s: Shipment }) {
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold">Truck check-ins</h2>
         {live && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-lacquer-50 px-2.5 py-1 text-xs font-semibold text-lacquer">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-success-50 px-2.5 py-1 text-xs font-semibold text-success">
             <Radio className="size-3.5" aria-hidden="true" /> Live
           </span>
         )}
@@ -44,7 +44,7 @@ export function LiveCheckIns({ s }: { s: Shipment }) {
             <li key={c.id} className="relative">
               <span
                 aria-hidden="true"
-                className={`absolute top-1 -left-[27px] grid size-4 place-items-center rounded-full ${i === 0 ? 'bg-lacquer' : 'border-2 border-dust bg-sheet'}`}
+                className={`absolute top-1 -left-[27px] grid size-4 place-items-center rounded-full ${i === 0 ? 'bg-success' : 'border-2 border-dust bg-sheet'}`}
               >
                 {i === 0 && <MapPin className="size-2.5 text-white" />}
               </span>

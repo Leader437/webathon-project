@@ -75,7 +75,7 @@ export function LoadBar({
             </span>
           )}
           <span>
-            <span className="text-lacquer">{formatKg(free)}</span> free
+            <span className="text-success">{formatKg(free)}</span> free
           </span>
         </p>
       )}

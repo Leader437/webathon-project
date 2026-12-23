@@ -6,14 +6,14 @@ const shipmentTone: Record<ShipmentStatus, string> = {
   ACCEPTED: 'bg-cobalt-50 text-cobalt border-cobalt/30',
   PICKED_UP: 'bg-cobalt-50 text-cobalt border-cobalt/30',
   IN_TRANSIT: 'bg-cobalt text-white border-cobalt',
-  DELIVERED: 'bg-lacquer-50 text-lacquer border-lacquer/30',
+  DELIVERED: 'bg-success-50 text-success border-success/30',
   REJECTED: 'bg-chili-50 text-chili border-chili/30',
   CANCELLED: 'bg-chili-50 text-chili border-chili/30',
   EXPIRED: 'bg-limewash text-muted border-dust',
 }
 
 const tripTone: Record<TripStatus, string> = {
-  OPEN: 'bg-lacquer-50 text-lacquer border-lacquer/30',
+  OPEN: 'bg-success-50 text-success border-success/30',
   IN_PROGRESS: 'bg-cobalt text-white border-cobalt',
   COMPLETED: 'bg-limewash text-ink border-dust',
   CANCELLED: 'bg-chili-50 text-chili border-chili/30',

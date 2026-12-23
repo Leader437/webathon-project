@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {t.tone === 'success' ? (
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-marigold" aria-hidden="true" />
             ) : (
-              <XCircle className="mt-0.5 size-4 shrink-0 text-[#ff8a7a]" aria-hidden="true" />
+              <XCircle className="mt-0.5 size-4 shrink-0 text-chili-soft" aria-hidden="true" />
             )}
             {t.message}
           </div>

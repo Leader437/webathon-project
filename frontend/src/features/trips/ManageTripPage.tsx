@@ -13,13 +13,7 @@ import { PersonLine } from '@/components/domain/Trust'
 import { useCities } from '@/features/cities/api'
 import { cityOptions } from '@/features/cities/options'
 import { CarrierShipmentActions } from '@/features/shipments/CarrierShipmentActions'
-import {
-  formatKg,
-  formatMoney,
-  formatRatePerKg,
-  formatTripDate,
-  phoneLocal,
-} from '@/lib/format'
+import { formatKg, formatMoney, formatRatePerKg, formatTripDate, phoneLocal } from '@/lib/format'
 import { goodsCategoryLabel, truckTypeShort } from '@/lib/labels'
 import type { Shipment, Trip } from '@/types/api'
 import { useCheckIns, useCreateCheckIn, useTrip, useTripAction, useTripShipments } from './api'
@@ -53,9 +47,9 @@ function ShipmentCard({ s, trip }: { s: Shipment; trip: Trip }) {
       </p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="figures text-sm">
-          You earn <span className="text-lacquer">{formatMoney(s.pricing.carrierPayoutPaisa)}</span>
+          You earn <span className="text-success">{formatMoney(s.pricing.carrierPayoutPaisa)}</span>
           <span className="text-muted"> (after {s.pricing.commissionBps / 100}% fee)</span>
-          {s.freightPaidAt && <span className="text-lacquer"> · freight received</span>}
+          {s.freightPaidAt && <span className="text-success"> · freight received</span>}
         </p>
         <CarrierShipmentActions shipment={s} tripStatus={trip.status} />
       </div>

@@ -16,16 +16,16 @@ export const ACTION_LABEL: Record<AdminActionType, string> = {
 
 export const ACTION_TONE: Record<AdminActionType, string> = {
   USER_SUSPENDED: 'bg-chili-50 text-chili',
-  USER_REACTIVATED: 'bg-teal/15 text-cobalt',
+  USER_REACTIVATED: 'bg-success-50 text-success',
   TRIP_CANCELLED: 'bg-chili-50 text-chili',
   SHIPMENT_CANCELLED: 'bg-chili-50 text-chili',
-  SHIPMENT_OTP_RESET: 'bg-marigold-50 text-[#7a5a1e]',
-  PAYMENT_VERIFIED: 'bg-teal/15 text-cobalt',
+  SHIPMENT_OTP_RESET: 'bg-marigold-50 text-marigold-ink',
+  PAYMENT_VERIFIED: 'bg-success-50 text-success',
   PAYMENT_REJECTED: 'bg-chili-50 text-chili',
-  CARRIER_VERIFIED: 'bg-teal/15 text-cobalt',
+  CARRIER_VERIFIED: 'bg-success-50 text-success',
   VERIFICATION_REJECTED: 'bg-chili-50 text-chili',
-  TICKET_RESOLVED: 'bg-teal/15 text-cobalt',
-  PASSWORD_RESET_ISSUED: 'bg-marigold-50 text-[#7a5a1e]',
+  TICKET_RESOLVED: 'bg-success-50 text-success',
+  PASSWORD_RESET_ISSUED: 'bg-marigold-50 text-marigold-ink',
 }
 
 export function targetLink(a: Pick<AdminAction, 'targetType' | 'targetId'>): string {

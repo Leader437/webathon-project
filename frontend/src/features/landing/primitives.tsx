@@ -60,7 +60,7 @@ export function Accent({ children }: { children: ReactNode }) {
  */
 export function TextRevealScroll({
   children,
-  accentClassName = 'text-[#183630]',
+  accentClassName = 'text-lacquer',
   dimOpacity = 0.16,
   startOffset = 90,
   endOffset = 35,
@@ -215,11 +215,11 @@ export function Eyebrow({
   const dark = tone === 'dark'
   return (
     <div
-      className={`mk-eyebrow flex items-center gap-3 ${dark ? 'text-[#E5C690]' : 'text-[#183630]'}`}
+      className={`mk-eyebrow flex items-center gap-3 ${dark ? 'text-marigold' : 'text-lacquer'}`}
     >
       <span>{index}</span>
-      <span className={`h-px w-10 ${dark ? 'bg-[#E5C690]/40' : 'bg-[#183630]/35'}`} />
-      <span className={dark ? 'text-[#E3DAC9]/70' : 'text-[#5A6660]'}>{label}</span>
+      <span className={`h-px w-10 ${dark ? 'bg-marigold/40' : 'bg-night/35'}`} />
+      <span className={dark ? 'text-night-ink-2/70' : 'text-muted'}>{label}</span>
     </div>
   )
 }

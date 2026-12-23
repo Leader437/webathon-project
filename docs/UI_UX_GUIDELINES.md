@@ -8,29 +8,33 @@
 - **Audience:** truck owners on phones (often on the road, one-handed, bright sunlight, patchy 4G) and small-business shippers on phone or desktop who count every rupee.
 - **Primary job:** make *free space on a truck going your way* instantly legible — how much, on which route, at what price, and how much it saves.
 
-The visual identity comes from the subject's own world: the lacquered green and marigold of Pakistani truck panels, painted signage lettering, highway route boards, and the truck bed itself. It should feel like a dependable working tool with local character — not a generic SaaS dashboard and not truck-art kitsch.
+The visual identity comes from the subject's own world: the maroon lacquer and copper of Pakistani truck panels, painted signage lettering, highway route boards, and the truck bed itself. It should feel like a dependable working tool with local character — not a generic SaaS dashboard and not truck-art kitsch.
 
 ## 2. Design tokens
 
 ### 2.1 Colour
 
+Burgundy, porcelain and copper (since 2026-12-23). Values live only in `frontend/src/styles/index.css`; components use the token names, never a hex value. The exceptions are static files that cannot read CSS: `public/` icons, manifest and share image, and `theme-color` in `index.html`. The Easypaisa and JazzCash badges keep those companies' own colours.
+
 | Token | Hex | Role |
 |---|---|---|
-| `ink` | `#16352E` | Primary text, icons. A deep lacquer green, deliberately not a neutral near-black. |
-| `limewash` | `#F3F5F0` | App background (cool whitewash of an adda wall — not cream). |
+| `ink` | `#22141A` | Primary text, icons. |
+| `muted` | `#6B5D64` | Secondary text (5.5:1 on limewash). |
+| `limewash` | `#F3F1F3` | App background, a cool porcelain. |
 | `sheet` | `#FFFFFF` | Raised surfaces: panels, inputs, dialogs. |
-| `lacquer` | `#0F6B4E` | Primary actions, active navigation, success. (6.4:1 on white) |
-| `marigold` | `#F2B21B` | **Cargo.** Booked space on load bars, the brand mark, the single highlight colour. Text on it is `ink`. |
-| `cobalt` | `#2747C7` | **Route.** Route lines, tracking progress, links. (7:1 on white) |
-| `chili` | `#C42B1C` | Errors, destructive actions, rejected/cancelled. |
-| `dust` | `#D5DBD3` | Borders, dividers, empty capacity. |
-| `muted` | `#5B6B65` | Secondary text (4.9:1 on limewash). |
+| `lacquer` | `#6D1733` | **Action.** Primary buttons, active navigation, selection. (white text 11.5:1) |
+| `marigold` | `#ECB48F` | **Cargo.** Soft copper: booked space on load bars, the brand mark, the main button on dark bands. Text on it is `ink`; copper-coloured text on light uses `marigold-ink #87471F`. |
+| `cobalt` | `#2A5275` | **Route.** Route lines, tracking, links. (7.3:1 on limewash) |
+| `success` | `#1C6849` | **Good outcome.** Delivered, verified, resolved, money earned or saved. (5.8:1 on success-50) |
+| `chili` | `#C4351A` | Errors, destructive actions, rejected/cancelled. |
+| `dust` | `#DCD5D9` | Borders, dividers, empty capacity. |
+| `night`, `night-2`, `night-3` | `#310D1A`, `#421626`, `#571F33` | Dark bands: landing page, admin sidebar, sign-in panel. `ember #8F2848` is their glow. |
 
-Supporting tints (10–15 % mixes) only for selected rows and status backgrounds: `lacquer-50 #E4F1EC`, `marigold-50 #FDF3D7`, `cobalt-50 #E7ECFB`, `chili-50 #FBE7E4`.
+Status backgrounds: `lacquer-50 #F6E8EC`, `marigold-50 #FCEFE6`, `cobalt-50 #E4ECF3`, `success-50 #E2F1E9`, `chili-50 #FDEBE5`.
 
-Status colours: Requested → marigold-50/ink · Accepted → cobalt-50/cobalt · Picked up / In transit → cobalt · Delivered → lacquer · Rejected / Cancelled / Expired → chili-50/chili (expired uses muted).
+Status colours: Requested → marigold-50/ink · Accepted → cobalt-50/cobalt · Picked up / In transit → cobalt · Delivered → success-50/success · Rejected / Cancelled / Expired → chili-50/chili (expired uses muted).
 
-**Rules:** marigold always means cargo/booked weight; cobalt always means route/movement; lacquer always means the next action. Never use gradients as decoration. Every state is also conveyed by text or icon, not colour alone.
+**Rules:** marigold always means cargo/booked weight; cobalt always means route/movement; lacquer always means the next action and never a good outcome, because burgundy reads as a warning there; success is only for good outcomes. Every state is also conveyed by text or icon, not colour alone.
 
 ### 2.2 Typography
 

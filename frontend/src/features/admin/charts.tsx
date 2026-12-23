@@ -95,7 +95,7 @@ export function AreaTrend({
                   x2={width - pad.r}
                   y1={y}
                   y2={y}
-                  stroke="#10261f"
+                  stroke="var(--color-ink)"
                   strokeOpacity={f === 0 ? 0.14 : 0.06}
                   strokeDasharray={f === 0 ? undefined : '3 5'}
                 />
@@ -142,7 +142,7 @@ export function AreaTrend({
                 x2={pts[hover][0]}
                 y1={pad.t}
                 y2={pad.t + innerH}
-                stroke="#10261f"
+                stroke="var(--color-ink)"
                 strokeOpacity={0.18}
               />
               <circle
@@ -176,7 +176,7 @@ export function AreaTrend({
 /** Tiny trend line for hero cards. */
 export function Sparkline({
   values,
-  color = '#ecd6aa',
+  color = 'var(--color-amber-soft)',
   height = 44,
 }: {
   values: number[]
@@ -237,7 +237,7 @@ export function Donut({
             cy={82}
             r={r}
             fill="none"
-            stroke="#10261f"
+            stroke="var(--color-ink)"
             strokeOpacity={0.06}
             strokeWidth={18}
           />

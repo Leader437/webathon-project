@@ -108,8 +108,8 @@ function TicketDialog({ t, onClose }: { t: AdminTicket; onClose: () => void }) {
             </Button>
           </form>
         ) : (
-          <div className="rounded-xl bg-lacquer-50 px-4 py-3">
-            <p className="text-sm font-semibold text-lacquer">
+          <div className="rounded-xl bg-success-50 px-4 py-3">
+            <p className="text-sm font-semibold text-success">
               {t.answeredBy?.fullName ?? 'Support'} replied
               {t.answeredAt && `, ${when(t.answeredAt)}`}
             </p>

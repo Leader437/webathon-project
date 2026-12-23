@@ -57,7 +57,7 @@ export function ShipmentRow({ shipment, to }: { shipment: Shipment; to: string }
             {formatMoney(shipment.pricing.freightPaisa)}
           </p>
           {shipment.lastCheckIn && (
-            <p className="flex items-center gap-1.5 text-sm text-lacquer">
+            <p className="flex items-center gap-1.5 text-sm text-success">
               <MapPin className="size-4 shrink-0" aria-hidden="true" />
               Truck checked in at {shipment.lastCheckIn.city.name} ·{' '}
               {formatAgo(shipment.lastCheckIn.createdAt)}

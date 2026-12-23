@@ -37,7 +37,7 @@ export function StarInput({
             />
             <Star
               aria-hidden="true"
-              className={`size-7 transition-colors ${n <= shown ? 'fill-marigold text-[#b98f45]' : 'text-[#b9ad95]'}`}
+              className={`size-7 transition-colors ${n <= shown ? 'fill-marigold text-star' : 'text-dust-deep'}`}
             />
           </label>
         ))}
